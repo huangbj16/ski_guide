@@ -7,6 +7,7 @@ units. Design: [Ski_Guidance_Design_Brief.pdf](Ski_Guidance_Design_Brief.pdf).
 This repo starts with the **Guide Unit**: environment setup plus bench tests for every function
 it needs.
 
+- [docs/00-requirements.md](docs/00-requirements.md): requirements decided after the brief (they take precedence)
 - [docs/01-setup.md](docs/01-setup.md): step-by-step toolchain setup, official docs to read, M5 gotchas
 - [docs/02-tests.md](docs/02-tests.md): test procedures, pass criteria, results log
 
