@@ -13,9 +13,10 @@ constexpr int kGroveWhite = 10;
 constexpr int kHatG5 = 5;
 constexpr int kHatG4 = 4;
 
-// Chain bus (Chain Key) on the Grove port. The Chain Key schematic puts the key's RX on IN-port
-// IO1 and its TX on IO2. Assuming standard Grove order (IO1 = yellow), the host transmits on
-// yellow. t03_chain_key verifies this passively, without driving either wire.
+// Chain bus (Chain Key) on the Grove port. Names are from the StickS3's side: the key's TX is
+// our RX. The Chain Key schematic puts the key's RX on IN-port IO1 (yellow) and its TX on IO2
+// (white). t03's passive probe confirmed this on 2026-11-25: the key's power-up announcements
+// arrived only on white (25 edges on white, 0 on yellow).
 constexpr int kChainTx = kGroveYellow;
 constexpr int kChainRx = kGroveWhite;
 
