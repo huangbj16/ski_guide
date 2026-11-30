@@ -62,3 +62,20 @@ later decision:
 |---|---|---|
 | Q3 | Should a latched STOP survive a guide-unit reset (watchdog, brownout)? Today a reset would silently drop it. | Keep the latch in RTC memory, which survives resets other than power-on |
 | Q4 | What should the skier feel during a long latched STOP? Continuous vibration lasts until the guide clears it. | Ask Jen and Arun; e.g. continuous for N s, then a slower repeating pattern |
+
+## Radio and antennas (decided 2026-11-30)
+
+| ID | Requirement |
+|---|---|
+| RF-1 | **Antennas sit outside the clothing layers** on both units, skier and guide: high on the body (shoulder, upper back, helmet), not pressed against skin or under the jacket. The electronics and battery can stay inside for warmth. |
+
+> **Gotcha: the body is the biggest loss in the link.** At 2.4 GHz a human body between or
+> against the antennas costs roughly 10–30 dB, more than any antenna upgrade gains. t04 measured
+> RSSI falling to about −90 dBm, the receiver floor, at ~20 m indoors and ~30 m outdoors, and that
+> was without bodies in the path. So placement has to be designed in, not left to whoever dresses
+> the skier.
+>
+> This conflicts with the brief's section 1, which keeps the StickS3 inside clothing because of
+> its 0–40 °C rating. A board with only an internal antenna (StickS3, AtomS3R, QT Py) cannot have
+> both a warm inside position and an outside antenna. That needs a board with an antenna socket
+> (e.g. XIAO ESP32S3 with U.FL) and a short cable to the outside.
