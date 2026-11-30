@@ -3,7 +3,7 @@
 Baseline: [Ski_Guidance_Design_Brief.pdf](../Ski_Guidance_Design_Brief.pdf), draft v0.1 (2026-11-15).
 This file records requirements decided after the brief. Where the two differ, this file wins.
 
-## Stop (decided 2026-11-25)
+## Stop (decided 2026-11-25 and 2026-11-30)
 
 | ID | Requirement |
 |---|---|
@@ -12,6 +12,11 @@ This file records requirements decided after the brief. Where the two differ, th
 | STOP-3 | **Cleared only by a click on the StickS3 button A** (front, KEY1, G11). The skier's "all clear" pulse follows the clear, not the key release. |
 | STOP-4 | **Latency:** key press to StateFrame on air ≤ 15 ms worst case. End to end, it must stay under the 45 ms perceptibility threshold (brief 2.2). |
 | STOP-5 | **Detection by polling the key's level** (Chain command 0xE1) at ≥ 100 Hz in its own task, not by the key's pushed events (see below). |
+| STOP-6 | **Backup stop on button B** (side, KEY2, G12), for when the Chain bus fails. Pressing it latches STOP exactly like the Chain Key, and the frame also carries `kStateBackupStop`. Decided 2026-11-30 (was Q1). |
+| STOP-7 | **A clear is ignored while a stop input is still held** (Chain Key or button B): STOP stays latched. Decided 2026-11-30 (was Q2). |
+
+Status: decided, **not implemented yet**. The bench tests (t04, t05) still use the brief's
+behaviour: STOP lasts while held, and button A is the backup stop.
 
 ### Why polling, not the key's pushed events
 
@@ -46,13 +51,14 @@ bootloader) and could be changed to push press edges. That is not planned.
 - Brief 2.1 says "Stop is latched … until the guide releases it". Now: until the guide clears it
   with button A.
 - Brief section 1 and Figure 1 make the built-in button the **backup stop** for a failed Chain bus.
-  That conflicts with STOP-3, so it is open question Q1.
+  Button A now clears STOP (STOP-3), so the backup stop moves to button B (STOP-6).
 
-### Open questions
+### Open questions (deferred)
+
+Q1 and Q2 were decided on 2026-11-30 and became STOP-6 and STOP-7. These two are left for a
+later decision:
 
 | # | Question | Proposal |
 |---|---|---|
-| Q1 | Which input is the backup stop when the Chain bus fails, now that button A clears? | Button B (side, KEY2, G12) |
-| Q2 | Button A clicked while the Chain Key is still held down? | Ignore the clear; STOP stays latched |
 | Q3 | Should a latched STOP survive a guide-unit reset (watchdog, brownout)? Today a reset would silently drop it. | Keep the latch in RTC memory, which survives resets other than power-on |
 | Q4 | What should the skier feel during a long latched STOP? Continuous vibration lasts until the guide clears it. | Ask Jen and Arun; e.g. continuous for N s, then a slower repeating pattern |
