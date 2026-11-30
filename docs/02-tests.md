@@ -167,5 +167,5 @@ firmware, reconnects move to a separate FreeRTOS task.
 | 2026-11-25 | t01 | pass | M5StickS3 (board id 26), ESP32-S3 rev 2, 8 MB flash / 8 MB PSRAM, core 3.3.10, IDF v5.5.4, M5Unified 0.3.0, Grove 5V ON, battery 85 % / 3982 mV. Guide MAC in local `ski_pairing.h` |
 | 2026-11-25 | t02 | pass (after `invertY = true`) | rest X 32.1k–33.0k (varies per release), rest Y ~33.45k; range x 61–65466, y 57–65457 → `fullScale = 31000`; read 1261 µs at 100 kHz (2 transactions); full left push couples ~-4.3k counts into Y. Click and unplug/replug recovery OK |
 | 2026-11-25 | t03 | pass | probe: key TX = white (G10), edges yellow 0 / white 25, config confirmed; 1 device, Chain Key ID 1, fw 1; taps 51–121 ms detected, hold 781 ms; poll avg 3047 µs, max 3405 µs; button A backup and unplug/replug recovery OK |
-| | t04 | | ACK %: / app %: / RTT avg-max ms: / RSSI: / lost-alarm latency: |
+| 2026-11-30 | t04 | pass | checks a–f pass with the QT Py ESP32-S3 stub; NeoPixel red/green follows the link. Reliable only to ~20 m (environment, placement and RSSI at the limit not yet recorded) vs. the 30 m target |
 | | t05 | | cycle typ-max µs: |
