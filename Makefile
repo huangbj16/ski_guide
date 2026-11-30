@@ -8,7 +8,7 @@
 #   make all                              build every test (compile check)
 #   make ports                            list connected boards
 #
-# Sketches whose name contains "skier" build for the VibraForge control unit (FQBN_SKIER),
+# Sketches whose name contains "skier" build for the skier-side board (FQBN_SKIER),
 # everything else for the M5StickS3 (FQBN_GUIDE).
 
 CLI        ?= arduino-cli
@@ -17,9 +17,9 @@ BAUD       ?= 115200
 T          ?= t01_board_check
 
 FQBN_GUIDE ?= m5stack:esp32:m5stack_sticks3
-# Generic ESP32-S3 with native-USB serial. If you normally build VibraForge firmware with a
-# different board or options, override this, e.g. make upload T=... FQBN_SKIER=esp32:esp32:...
-FQBN_SKIER ?= esp32:esp32:esp32s3:CDCOnBoot=cdc
+# Adafruit QT Py ESP32-S3 (No PSRAM), Espressif core. Its board defaults (TinyUSB CDC on boot,
+# 1200-baud reset for upload) need no options. Override for another board: FQBN_SKIER=esp32:esp32:...
+FQBN_SKIER ?= esp32:esp32:adafruit_qtpy_esp32s3_nopsram
 
 SKETCH := firmware/tests/$(T)
 FQBN   := $(if $(findstring skier,$(T)),$(FQBN_SKIER),$(FQBN_GUIDE))

@@ -1,5 +1,9 @@
-// t04 (skier side) - ESP-NOW stub for the VibraForge control unit, or any ESP32. Serial only:
-// it drives no motors, and only stands in for the skier firmware's link logic.
+// t04 (skier side) - ESP-NOW stub, built for the Adafruit QT Py ESP32-S3 (No PSRAM); it also
+// builds for any other ESP32. It drives no motors, and only stands in for the skier firmware's
+// link logic.
+//
+// Status LED (the QT Py's on-board NeoPixel): red while booting or with no link, green while
+// valid frames arrive. Boards without RGB_BUILTIN just skip the LED.
 //
 // - Accepts StateFrames from the guide (fixed MAC in ski_pairing.h, or learned on first contact).
 // - Checks sequence numbers: counts gaps (lost frames), duplicates and reordering.
@@ -10,7 +14,8 @@
 //   double pulse).
 // - Prints command changes, plus one stats line per second.
 //
-// Note: flashing this replaces the VibraForge stock (BLE) firmware until you flash that back.
+// Note: on a VibraForge control unit, flashing this replaces the stock (BLE) firmware until you
+// flash that back.
 
 #include <ski_link.h>
 
@@ -23,6 +28,18 @@ uint16_t rxCount = 0;
 bool haveSeq = false;
 uint16_t lastSeq = 0;
 ski::StateFrame last = {};
+
+constexpr uint8_t kLedLevel = 48;  // 0-255; the NeoPixel is glaring at full power
+
+void showLink(bool up) {
+#ifdef RGB_BUILTIN
+  if (up) {
+    rgbLedWrite(RGB_BUILTIN, 0, kLedLevel, 0);
+  } else {
+    rgbLedWrite(RGB_BUILTIN, kLedLevel, 0, 0);
+  }
+#endif
+}
 
 // Per-second stats.
 uint32_t secFrames = 0, secGaps = 0, secDup = 0;
@@ -79,6 +96,7 @@ void handleFrame(const ski::RxPacket& p) {
 
   if (!linkUp) {
     linkUp = true;
+    showLink(true);
     Serial.println("LINK UP");
   }
   printCommandIfChanged(f);
@@ -91,6 +109,7 @@ void handleFrame(const ski::RxPacket& p) {
 }
 
 void setup() {
+  showLink(false);
   Serial.begin(115200);
   delay(1500);
 
@@ -114,6 +133,7 @@ void loop() {
   if (linkUp && now - lastValidMs > ski::kLinkTimeoutMs) {
     linkUp = false;
     lostSinceStatus = true;
+    showLink(false);
     Serial.println("LINK LOST (would play the link-lost pattern)");
   }
 

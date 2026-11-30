@@ -9,7 +9,7 @@ firmware (stick range, poll times, link figures).
 | t01_board_check | StickS3 | nothing, or Joystick2 on Grove | toolchain, screen, A/B buttons, speaker, battery, Grove 5 V, MAC |
 | t02_joystick2 | StickS3 | Joystick2 → Grove | I2C driver, centring, dead zone, direction/level mapping, hot-plug |
 | t03_chain_key | StickS3 | Chain Key IN → Grove | wiring orientation, enumeration, 50 Hz polling, hot-plug, backup button |
-| t04_espnow_guide + t04_espnow_skier_stub | StickS3 + VibraForge | none | link, ACK rate, delivery, RTT, watchdogs both ways, pairing |
+| t04_espnow_guide + t04_espnow_skier_stub | StickS3 + QT Py ESP32-S3 | none | link, ACK rate, delivery, RTT, watchdogs both ways, pairing |
 | t05_inputs_combined | StickS3 | Chain Key → Grove, Joystick2 → Hat2-Bus | both buses together, StateFrame contents, fault flags, cycle time |
 
 ## Hardware note: Joystick2 vs. the brief
@@ -85,13 +85,17 @@ make flash T=t03_chain_key
 
 **Record:** probe result (which wire is the key's TX); poll avg/max in µs (press **B** to reset).
 
-## t04: ESP-NOW link (StickS3 ↔ VibraForge control unit)
+## t04: ESP-NOW link (StickS3 ↔ skier stub on an Adafruit QT Py ESP32-S3)
 
-Flashing the stub replaces the VibraForge stock BLE firmware until you flash that back.
+The skier stub runs on an **Adafruit QT Py ESP32-S3 (No PSRAM)** built with the Espressif core
+(IDE: *Tools → Board → esp32 → Adafruit QT Py ESP32-S3 No PSRAM*; board defaults are fine). Its
+on-board NeoPixel shows the link: **red** while booting or with no link, **green** while valid
+frames arrive. It turns red again within 0.5 s of losing the link.
 
-1. Flash the skier stub onto the VibraForge control unit, which usually appears as `/dev/ttyACM1`
-   when both boards are plugged in. Use `make ports` to check. If you normally build VibraForge
-   with a specific board definition, pass it as `FQBN_SKIER=...`.
+1. Flash the skier stub onto the QT Py, which usually appears as `/dev/ttyACM1` when both boards
+   are plugged in. Use `make ports` to check. The upload resets it with a 1200-baud touch, so the
+   port can briefly disappear. If the upload can't connect, hold BOOT, tap RESET, release BOOT, and
+   try again.
 
 ```bash
 make upload T=t04_espnow_skier_stub PORT=/dev/ttyACM1
@@ -119,11 +123,11 @@ make flash T=t04_espnow_guide
 
 | # | Action | Expected |
 |---|---|---|
-| a | Both on, 1 m apart | `LINK OK`, ACK ≈ 100 %, app ≈ 100 %, RTT a few ms; stub `frames/s≈50 gaps=0` |
+| a | Both on, 1 m apart | `LINK OK`, ACK ≈ 100 %, app ≈ 100 %, RTT a few ms; stub `frames/s≈50 gaps=0`, LED green |
 | b | Hold StickS3 button A | stub prints `CMD ... STOP`; release prints the next command |
 | c | Power off / reset the stub | guide turns red and beeps within 0.5 s (`EVENT link lost`) |
 | d | Stub back on | `LINK OK` again with no re-pairing; guide logs `EVENT skier unit rebooted` |
-| e | Reset the StickS3 | stub prints `LINK LOST` within 0.5 s, then `LINK UP` when the guide is back |
+| e | Reset the StickS3 | stub prints `LINK LOST` and turns red within 0.5 s, then `LINK UP` and green when the guide is back |
 | f | StickS3 in a closed fist / inside a jacket | watch ACK and RSSI drop: a quick body-blocking preview |
 
 The guide serial output is CSV, one line per second
