@@ -1,25 +1,25 @@
 // t01 - StickS3 board check: toolchain, display, buttons, speaker, battery, Grove 5 V, MAC address.
 //
-// Wiring: nothing, or the Unit Joystick2 on the Grove port. Do NOT run the I2C scan (button B)
-// with the Chain Key on the Grove port: the scan would drive I2C clocks into the key's UART TX.
+// Wiring: nothing, or the JoyStick Hat (fitted while the StickS3 is off) and the Dual Button.
 //
 // Pass when: the board is detected as M5StickS3, A and B light up and beep, the battery reads
-// sensibly, "Grove 5V" is ON, and (with the Joystick2 plugged in) button B finds 0x63.
+// sensibly, "Grove 5V" is ON, and (with the JoyStick Hat fitted) button B finds 0x38 on the Hat2-Bus.
 // Copy the printed MAC line into libraries/SkiLink/src/ski_pairing.h as kGuideMac.
 
 #include <M5Unified.h>
 #include <Wire.h>
 #include <esp_mac.h>
+#include <guide_pins.h>
 
 M5Canvas canvas(&M5.Display);
 
 uint8_t mac[6];
-String i2cScan = "B: scan Grove I2C";
+String i2cScan = "B: scan Hat I2C";
 uint32_t pressesA = 0, pressesB = 0;
 
-void scanGroveI2c() {
-  // M5Unified knows each board's Grove pins: SDA G9, SCL G10 on the StickS3.
-  Wire.begin(M5.getPin(m5::pin_name_t::port_a_sda), M5.getPin(m5::pin_name_t::port_a_scl), 100000);
+void scanHatI2c() {
+  // The I2C pins an 8-pin StickC Hat lands on: SDA G8, SCL G0 (guide_pins.h).
+  Wire.begin(guide_pins::kHatSda, guide_pins::kHatScl, 100000);
   String found;
   for (uint8_t addr = 0x08; addr < 0x78; addr++) {
     Wire.beginTransmission(addr);
@@ -112,7 +112,7 @@ void loop() {
     pressesB++;
     M5.Speaker.tone(2000, 60);
     Serial.println("BtnB (KEY2, G12) pressed");
-    scanGroveI2c();
+    scanHatI2c();
   }
 
   static uint32_t lastDraw = 0, lastReport = 0;

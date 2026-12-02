@@ -1,4 +1,4 @@
-// Turns raw Joystick2 readings into guide commands: boot-time centring, dead zone, and
+// Turns joystick readings into guide commands: boot-time centring, dead zone, and
 // direction / level decisions with hysteresis, so a stick resting near a threshold cannot chatter.
 // Brief section 3.3: "Dead zone and centring at boot limit drift."
 //
@@ -9,17 +9,17 @@
 #include <math.h>
 #include <stdint.h>
 
-// Defaults match our Unit Joystick2, measured with t02 on 2026-11-25: rest X 32.1k-33.0k (it
-// settles in a slightly different spot after each release), rest Y ~33.45k; full deflection reaches
-// ~60 and ~65460 on both axes; pushing up lowers raw Y.
+// Defaults are for the JoyStick Hat's calibrated output (register 0x02: -127..127 per axis, 0 at
+// rest after the hat's own centre calibration). The orientation flags and fullScale are
+// placeholders until t02 measures this hat on the StickS3.
 struct StickConfig {
   bool swapAxes = false;          // set if left/right moves the unit's Y reading
   bool invertX = false;           // set so that pushing right gives x > 0
-  bool invertY = true;            // set so that pushing up gives y > 0
-  float nominalCenter = 32768.0f; // mid-scale of the 16-bit reading
-  float maxCenterOffset = 8000.0f;// reject a boot centre further than this from nominal
-  float fullScale = 31000.0f;     // counts from centre to full deflection; measured half-range is
-                                  // >= 32000, so a full push always reaches 1.0
+  bool invertY = false;           // set so that pushing up gives y > 0
+  float nominalCenter = 0.0f;     // the hat reports 0 at rest
+  float maxCenterOffset = 30.0f;  // reject a boot centre further than this from nominal
+  float fullScale = 100.0f;       // counts from centre to full deflection (nominal 127); keep it a
+                                  // little below what t02 measures, so a full push reaches 1.0
   float deadZone = 0.12f;         // fraction of full scale ignored around centre
   float dirOn = 0.50f;            // |x| that starts a left/right command
   float dirOff = 0.35f;           // |x| below which it stops
@@ -46,7 +46,7 @@ class StickShaper {
     return true;
   }
 
-  void update(uint16_t rawX, uint16_t rawY) {
+  void update(float rawX, float rawY) {
     float dx = (cfg_.swapAxes ? rawY - cy_ : rawX - cx_) / cfg_.fullScale;
     float dy = (cfg_.swapAxes ? rawX - cx_ : rawY - cy_) / cfg_.fullScale;
     x_ = shape(cfg_.invertX ? -dx : dx);

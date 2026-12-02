@@ -1,6 +1,6 @@
 # Haptic ski guidance system: Guide Unit firmware
 
-A guide steers a deaf-blind skier with a joystick and a stop key. The guide's M5StickS3 sends the
+A guide steers a deaf-blind skier with a joystick and a stop button. The guide's M5StickS3 sends the
 current command over ESP-NOW to the skier's VibraForge control unit, which drives the vibration
 units. Design: [Ski_Guidance_Design_Brief.pdf](Ski_Guidance_Design_Brief.pdf).
 
@@ -22,11 +22,11 @@ libraries/
     src/ski_pairing.h    the two MAC addresses (local, git-ignored; template: ski_pairing.example.h)
   GuideInputs/      guide only
     src/guide_pins.h     StickS3 pin assignments
-    src/unit_joystick2.* Unit Joystick2 I2C driver that reports bus errors
+    src/joystick_hat.*   JoyStick Hat I2C driver that reports bus errors
     src/stick_shaper.h   centring, dead zone, direction/level with hysteresis
-    src/chain_key.*      Chain Key polling via M5Chain, with fault detection
+    src/dual_button.*    Dual Button inputs: fail-safe pulls, tap latching, wiring check
 firmware/tests/
-  t01_board_check        t02_joystick2        t03_chain_key
+  t01_board_check        t02_joystick_hat     t03_dual_button
   t04_espnow_guide       t04_espnow_skier_stub (QT Py or XIAO ESP32S3)   t05_inputs_combined
 Makefile                 arduino-cli wrapper: make compile|upload|monitor|flash|all T=<test>
 ```
@@ -52,16 +52,18 @@ make flash T=t01_board_check
 
 ## Status
 
-- All six test sketches compile, with no warnings at `--warnings all` in project code. They were
-  checked against Arduino-ESP32 3.2.1 (IDF 5.4) with M5Unified 0.3.0, M5GFX 0.3.0 and M5Chain.
-  The first `make all` after setup also covers the M5Stack 3.3.10 package (IDF 5.5).
-- No test has been run on hardware yet.
+- All six test sketches compile, with no warnings at `--warnings all` in project code, on the
+  M5Stack 3.3.10 package (IDF 5.5.4) with M5Unified 0.3.0 and M5GFX 0.3.0.
+- t01–t04 passed on hardware (results log). On 2026-12-02 the guide inputs changed to the
+  JoyStick Hat and the Dual Button (HW-1, HW-2), and t02, t03 and t05 were rewritten for them;
+  they have not run on hardware yet.
 
 ## Next steps
 
-1. Run t01–t05 and fill in the results log, which fixes the stick range and the Chain wiring.
-2. `firmware/guide/`: merge t05 (inputs → StateFrame) with t04 (link monitor, alarm), and move
-   Chain reconnects off the 50 Hz loop.
+1. Run the new t02, t03 and t05 and fill in the results log, which fixes the stick orientation and
+   range.
+2. `firmware/guide/`: merge t05 (inputs → StateFrame) with t04 (link monitor, alarm), and
+   implement STOP-1..7.
 3. Skier side: port `SkiLink` and the 0.5 s watchdog into the VibraForge firmware as ski mode, on
    the XIAO ESP32S3 with external antenna (RF-2).
 4. Open decisions from the brief: joystick mapping (momentary vs. proportional), meaning of the

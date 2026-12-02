@@ -1,10 +1,10 @@
 # Build and flash helper around arduino-cli. Every target is a single arduino-cli command you
 # can also run by hand; see docs/01-setup.md.
 #
-#   make compile T=t02_joystick2          build one sketch
-#   make upload  T=t02_joystick2          build + flash (PORT=/dev/ttyACM0 by default)
+#   make compile T=t02_joystick_hat       build one sketch
+#   make upload  T=t02_joystick_hat       build + flash (PORT=/dev/ttyACM0 by default)
 #   make monitor                          serial monitor, Ctrl-C to quit
-#   make flash   T=t02_joystick2          upload, then monitor
+#   make flash   T=t02_joystick_hat       upload, then monitor
 #   make all                              build every test (compile check)
 #   make ports                            list connected boards
 #

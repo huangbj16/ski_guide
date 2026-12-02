@@ -6,7 +6,7 @@ libraries (`~/Arduino/libraries`). So anything installed here also shows up in t
 Use the IDE when you want its serial plotter, and the Makefile for repeatable builds.
 
 PlatformIO is not used here. M5's PlatformIO recipe pins `espressif32@6.12.0`, which is Arduino
-core 2.x. The Chain Key docs require M5Stack board package ≥ 3.2.4, i.e. Arduino-ESP32 3.x.
+core 2.x. The StickS3 needs M5Stack board package ≥ 3.2.5, i.e. Arduino-ESP32 3.x.
 
 ## Step 0: Read these first (official docs, in this order)
 
@@ -17,10 +17,11 @@ core 2.x. The Chain Key docs require M5Stack board package ≥ 3.2.4, i.e. Ardui
 | 3 | [M5Stack board manager guide](https://docs.m5stack.com/en/arduino/arduino_board) | The board-manager URL |
 | 4 | [M5Unified README](https://github.com/m5stack/M5Unified), [Button API](https://docs.m5stack.com/en/arduino/m5unified/button_class), [Power API](https://docs.m5stack.com/en/arduino/m5unified/power_class) | The M5 mental model (below) |
 | 5 | [StickS3 power chip (M5PM1)](https://docs.m5stack.com/en/arduino/m5sticks3/m5pm1) | Why the Grove 5 V, speaker and backlight are switched by a PMIC, not GPIOs |
-| 6 | [Chain Key](https://docs.m5stack.com/en/chain/Chain_Key), [Chain Key Arduino](https://docs.m5stack.com/en/arduino/projects/chain/chain_key), [Chain bus overview](https://docs.m5stack.com/en/arduino/projects/chain/chain_bus), [UART protocol](https://docs.m5stack.com/en/protocol/U206/UART), [M5Chain library](https://github.com/m5stack/M5Chain) | IN/OUT ports, device IDs counted from the host, polling vs. event reporting |
-| 7 | [Unit Joystick2](https://docs.m5stack.com/en/unit/Unit-Joystick2) and [its library source](https://github.com/m5stack/M5Unit-Joystick2/blob/main/src/m5_unit_joystick2.hpp) | I2C 0x63; the register map (the docs page shows it only as an image) |
-| 8 | [ESP-NOW API (ESP32-S3)](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/network/esp_now.html) | Brief ref [1]: peers, channel, send/receive callbacks, ACK semantics |
-| 9 | [arduino-cli install](https://arduino.github.io/arduino-cli/latest/installation/) and [getting started](https://arduino.github.io/arduino-cli/latest/getting-started/) | — |
+| 6 | [JoyStick Hat](https://docs.m5stack.com/en/hat/hat-joystick) and [M5's UiFlow2 driver](https://github.com/m5stack/uiflow-micropython/blob/master/m5stack/libs/hat/joystick.py) | I2C 0x38; registers 0x01 (raw 12-bit), 0x02 (calibrated X/Y and click), 0x03 (calibration); Hat header pin order |
+| 7 | [Unit Dual Button](https://docs.m5stack.com/en/unit/Unit_Dual_Button) and [its schematic](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/578/Sch_UNIT_DualButton_v1.1.pdf) | Which wire is which button; the 10 kΩ / 20 kΩ divider from 5 V that makes it safe on 3.3 V GPIO |
+| 8 | [StickS3 schematic](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1207/K150_Stick_S3_PRJ_V0.6_20251111_2025_11_17_16_10_24.pdf), sheet 4 (CN2) | Which Hat2-Bus row a StickC Hat lands on, and that its "Boot" pin is G0 |
+| 9 | [ESP-NOW API (ESP32-S3)](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/network/esp_now.html) | Brief ref [1]: peers, channel, send/receive callbacks, ACK semantics |
+| 10 | [arduino-cli install](https://arduino.github.io/arduino-cli/latest/installation/) and [getting started](https://arduino.github.io/arduino-cli/latest/getting-started/) | — |
 
 ### The M5 mental model, for an Arduino developer
 
@@ -39,7 +40,7 @@ core 2.x. The Chain Key docs require M5Stack board package ≥ 3.2.4, i.e. Ardui
 | Function | Pin / note |
 |---|---|
 | Grove port (HY2.0-4P, "PORT.CUSTOM") | black GND, red 5V, **yellow G9**, **white G10**. Variant: `SDA=9`, `SCL=10` |
-| Hat2-Bus 1–4 | 1 GND, 2 G5, 3 EXT_5V, 4 G4 (rest: G6, G7, G43, G44, G2, G3, G1, G8, BAT, 3V3, 5V_IN, Boot) |
+| Hat2-Bus (2×8) | One row keeps the StickC Hat order: GND, EXT_5V, **G0** (Boot), G1, **G8**, BAT, 3V3, 5V_IN (docs pins 1, 3 … 15). An 8-pin StickC Hat sits there, so I2C Hats get SDA G8, SCL G0. The other row: G5, G4, G6, G7, G43, G44, G2, G3 |
 | Buttons | `BtnA` = KEY1 = G11 (front), `BtnB` = KEY2 = G12. The power button belongs to the PMIC (click = on/reset, double-click = off) and cannot be used as an app button |
 | Internal I2C | G47/G48 on I2C port 1, owned by M5Unified (PMIC 0x6E, IMU 0x68, codec 0x18). Use `Wire` (port 0) for external devices, **never `Wire1`** |
 | Display | ST7789P3, 135×240 |
@@ -110,12 +111,13 @@ IDE: *Tools → Board → M5Stack → M5StickS3*.
 ## Step 5: Install the libraries
 
 ```bash
-arduino-cli lib install "M5Unified@0.3.0" "M5GFX@0.3.0" "M5Chain@1.0.10"
+arduino-cli lib install "M5Unified@0.3.0" "M5GFX@0.3.0"
 ```
 
-- The official Joystick2 library (`M5UnitJoystick2`) is not in Library Manager. We don't need it:
-  `libraries/GuideInputs/src/unit_joystick2.*` is a small driver built from its register map that
-  also reports I2C errors.
+- The JoyStick Hat and the Dual Button need no driver library: `libraries/GuideInputs` has a
+  small I2C driver for the hat, built from its register map, that reports I2C errors, plus the
+  button input with its wiring check. M5Chain, installed earlier for the Chain Key, is no longer
+  used.
 - The project's own libraries (`libraries/SkiLink`, `libraries/GuideInputs`) stay in the repo.
   The Makefile passes them with `--libraries libraries`. For the IDE, link them in once, from the
   repo root:
@@ -130,9 +132,9 @@ ln -s "$PWD/libraries/SkiLink" "$PWD/libraries/GuideInputs" ~/Arduino/libraries/
 make all
 ```
 
-All six sketches must build. They were checked against Arduino-ESP32 3.2.1 / IDF 5.4, but not
-yet against this package's IDF 5.5. The one IDF-5.5-specific path is the ESP-NOW send-callback
-signature in `ski_link.h`, which is guarded with `ESP_IDF_VERSION`.
+All six sketches must build. The StickS3 sketches are checked against this package (IDF 5.5), the
+skier stub against the Espressif 3.2.1 core (IDF 5.4). The one IDF-version-specific path is the
+ESP-NOW send-callback signature in `ski_link.h`, which is guarded with `ESP_IDF_VERSION`.
 
 ## Step 7: First flash (t01)
 
@@ -159,10 +161,10 @@ about 1 s at boot and repeat their key lines.
 
 | Task | Makefile | Arduino IDE |
 |---|---|---|
-| Build | `make compile T=t02_joystick2` | Verify |
-| Flash | `make upload T=t02_joystick2` | Upload |
+| Build | `make compile T=t02_joystick_hat` | Verify |
+| Flash | `make upload T=t02_joystick_hat` | Upload |
 | Monitor | `make monitor` (Ctrl-C quits) | Serial Monitor, 115200 |
-| Build + flash + monitor | `make flash T=t02_joystick2` | — |
+| Build + flash + monitor | `make flash T=t02_joystick_hat` | — |
 | Other port | `make upload T=... PORT=/dev/ttyACM1` | Tools → Port |
 | Skier stub (QT Py or XIAO) | `make upload T=t04_espnow_skier_stub SKIER_BOARD=qtpy\|xiao PORT=/dev/ttyACM1` | Board: esp32 → Adafruit QT Py ESP32-S3 No PSRAM, or XIAO_ESP32S3 |
 
@@ -174,9 +176,13 @@ about 1 s at boot and repeat their key lines.
    (t01 shows it).
 2. **Never feed 5 V into the Grove port or Hat EXT_5V while that output is on.** The docs warn
    about a short circuit. Power the StickS3 only through USB-C or Hat 5V_IN.
-3. **One Grove port.** G9/G10 can be I2C (Joystick2) or UART (Chain bus), not both at once. That
-   is why t05 moves the Joystick2 onto the Hat2-Bus.
+3. **One Grove port.** It carries the Dual Button (two GPIO inputs). The joystick is a Hat on the
+   Hat2-Bus, so the two never compete for pins.
 4. Speaker: wait about 1 s after start before the first tone. On battery, keep the volume below
    75 % (the docs warn of resets).
-5. Rated 0–40 °C: StickS3 and Chain Key. No rating is published for Joystick2. The freezer test
-   from the brief still applies.
+5. Rated 0–40 °C: StickS3. No rating is published for the JoyStick Hat or the Dual Button. The
+   freezer test from the brief still applies.
+6. **Fit Hats only while the StickS3 is off.** A Hat seated one pin off puts BAT or 5 V on its
+   3.3 V pin.
+7. **The Hat's SCL is G0, the boot strap pin**, which the power chip can also pull (BOOT_OUT_OD).
+   Anything that holds SCL low through a reset starts the StickS3 in download mode.

@@ -6,21 +6,29 @@ firmware (stick range, poll times, link figures).
 
 | Test | Board | Wiring | Checks |
 |---|---|---|---|
-| t01_board_check | StickS3 | nothing, or Joystick2 on Grove | toolchain, screen, A/B buttons, speaker, battery, Grove 5 V, MAC |
-| t02_joystick2 | StickS3 | Joystick2 → Grove | I2C driver, centring, dead zone, direction/level mapping, hot-plug |
-| t03_chain_key | StickS3 | Chain Key IN → Grove | wiring orientation, enumeration, 50 Hz polling, hot-plug, backup button |
+| t01_board_check | StickS3 | nothing, or JoyStick Hat on the Hat2-Bus | toolchain, screen, A/B buttons, speaker, battery, Grove 5 V, Hat I2C scan, MAC |
+| t02_joystick_hat | StickS3 | JoyStick Hat → Hat2-Bus | I2C driver, centring, dead zone, direction/level mapping, orientation, I2C fault |
+| t03_dual_button | StickS3 | Dual Button → Grove | wiring check, which button is which, bounce and glitches, fail-safe when unplugged or unpowered |
 | t04_espnow_guide + t04_espnow_skier_stub | StickS3 + QT Py ESP32-S3 | none | link, ACK rate, delivery, RTT, watchdogs both ways, pairing |
-| t05_inputs_combined | StickS3 | Chain Key → Grove, Joystick2 → Hat2-Bus | both buses together, StateFrame contents, fault flags, cycle time |
+| t05_inputs_combined | StickS3 | JoyStick Hat → Hat2-Bus, Dual Button → Grove | both inputs together, StateFrame contents, tap latching, fault flags, cycle time |
 
-## Hardware note: Joystick2 vs. the brief
+## Hardware note: guide inputs (HW-1, HW-2)
 
-The brief specifies the **Chain Joystick (U205)**, which sits on the same UART chain as the Chain
-Key. The unit on hand is the **Unit Joystick2 (U024-V2)**. It is also Hall-effect, so the brief's
-"no contact track to wear" reasoning still holds. But it is I2C (0x63), so it cannot share the
-Grove port with the Chain bus, and in t05 it moves to the Hat2-Bus.
+Since 2026-12-02 the guide unit uses an **M5StickC JoyStick Hat (U073)** and a **Unit Dual Button
+(U025)**, instead of the brief's Chain Joystick and Chain Key. Why one StickS3 can drive both is in
+[00-requirements.md](00-requirements.md#guide-unit-inputs-decided-2026-12-02). In short:
 
-If you switch to the Chain Joystick later, both devices go back onto one Grove cable and only the
-input driver changes. The StateFrame and the link stay the same.
+- **JoyStick Hat → Hat2-Bus.** I2C 0x38, SDA G8, SCL G0, 3.3 V. Its 8 pins go into the Hat2-Bus
+  row that starts with GND and ends with 5V_IN, which is docs pins 1, 3, 5 … 15; the other row
+  stays empty. **Fit or refit it only while the StickS3 is off** (USB unplugged, power button
+  double-clicked). Seated one pin off, it would put BAT or 5 V on the hat's 3.3 V pin. Check by
+  eye that no hat pin sits outside the header before powering on. Pulling it off while running is
+  fine.
+- **Dual Button → Grove,** with a normal Grove cable. Red button on G9 (yellow), blue on G10
+  (white). The lines read LOW when pressed, and also when the cable is out or the Grove 5 V is off
+  (fail-safe).
+
+The t02/t03 results logged on 2026-11-25 are for the old parts (Unit Joystick2, Chain Key).
 
 ---
 
@@ -31,59 +39,65 @@ make flash T=t01_board_check
 ```
 
 **Pass:** the serial report says `M5StickS3`, 8 MB flash, 8 MB PSRAM, Arduino core 3.3.x, and
-`Grove 5V out: ON`. A and B light up their boxes and beep. With the Joystick2 on Grove, **B** scans
-I2C and lists `0x63`.
+`Grove 5V out: ON`. A and B light up their boxes and beep. With the JoyStick Hat fitted, **B**
+scans the Hat2-Bus I2C (SDA G8, SCL G0) and lists `0x38`.
 **Record:** the `kGuideMac` line → `libraries/SkiLink/src/ski_pairing.h`. That file is local
 and git-ignored, so MAC addresses never reach GitHub. On a fresh checkout, create it from
 `ski_pairing.example.h` (see that file's header).
-**Don't** press B with the Chain Key on Grove: the I2C scan would clock into the key's UART TX.
 
-## t02: Unit Joystick2 (Grove)
+## t02: JoyStick Hat (Hat2-Bus)
+
+Fit the hat with the StickS3 off (see the hardware note above), then:
 
 ```bash
-make flash T=t02_joystick2
+make flash T=t02_joystick_hat
 ```
 
 Keep your hands off the stick for the first second; that is when it centres. Then:
 
-1. Push full left, right, up and down. The dot should follow. Left/right must give `dir LEFT` /
-   `RIGHT`. If an axis is mirrored or swapped, set `invertX`, `invertY` or `swapAxes`, either in
-   `StickConfig` (`stick_shaper.h`) or in the sketch with `StickConfig c; c.invertX = true;
-   StickShaper shaper(c);`.
-2. Swirl the stick around its full range, then press **A**. Serial prints `RANGE x lo..hi, y lo..hi`.
-3. Click the stick: the unit LED goes red and `click YES` shows.
-4. Pull the cable: the screen shows `I2C ERROR` on the next frame. Plug it back in and it recovers
-   on its own, keeping its centre.
-5. Optional: open the Arduino IDE 2 Serial Plotter on the port; the `name:value` lines plot directly.
+1. Serial prints `JoyStick Hat found at 0x38 (SDA G8, SCL G0)` and `Centre … accepted`. If the hat
+   is not found, switch off and re-seat it.
+2. Push full left, right, up and down. The dot should follow. Left/right must give `dir LEFT` /
+   `RIGHT`, and pushing up must raise `lvl`. If an axis is mirrored or swapped, set `invertX`,
+   `invertY` or `swapAxes`, either in `StickConfig` (`stick_shaper.h`) or in the sketch with
+   `StickConfig c; c.invertX = true; StickShaper shaper(c);`. The hat's orientation on the
+   StickS3 decides this, so expect at least one flag.
+3. Swirl the stick around its full range, then press **A**. Serial prints `RANGE x lo..hi, y lo..hi`
+   for the calibrated values (nominal −127…127) and the raw 12-bit counts.
+4. Click the stick: the dot turns red and `click YES` shows.
+5. Pull the hat off: the screen shows `I2C ERROR` on the next frame. Switch off before refitting.
+6. Optional: open the Arduino IDE 2 Serial Plotter on the port; the `name:value` lines plot directly.
 
 **Record:** centre X/Y; min/max per axis, which give the counts from centre to full deflection
-(set `StickConfig::fullScale` to slightly less than the smaller one); `read` time in µs.
+(set `StickConfig::fullScale` slightly below the smallest half-range); which orientation flags
+were needed; `read` time in µs. If the calibrated range is lopsided or stays well short of ±127,
+the hat's own calibration is off. It can be redone through its register 0x03 (hat docs); t02 does
+not do that.
 
-## t03: Chain Key (Grove)
+## t03: Unit Dual Button (Grove)
 
-Use a Grove (HY2.0-4P) cable from the StickS3 Grove port to the key's **IN** port, the
-data-input side. The docs don't say whether the key's sockets take a standard Grove plug, so
-check that it fits. The **Chain Bridge** in the box joins two Chain modules together.
+Grove cable from the StickS3 Grove port to the Dual Button.
 
 ```bash
-make flash T=t03_chain_key
+make flash T=t03_dual_button
 ```
 
-1. **Wiring probe** (automatic, passive). It is not documented which Grove wire carries the key's
-   TX. The sketch switches the Grove 5 V off and on and listens on G9 and G10 as inputs only.
-   After power-up the key sends three "enumerate me" frames, and their edges reveal its TX wire.
-   If nothing is heard, it asks you to unplug and replug the key within 15 s; press **B** to retry.
-   Serial then prints something like
-   `Key transmits on the white wire. guide_pins.h: kChainRx = G10, kChainTx = G9 (matches current config)`.
-   If it says **DIFFERS**, edit `libraries/GuideInputs/src/guide_pins.h`. Once confirmed, set
-   `kProbeWiring = false` in the sketch if you like.
-2. Enumeration should report `1 device(s), Chain Key at ID 1`, and the key LED goes dim green.
-3. Press and hold the key: `STOP (key)` and a red screen within one frame, and the key LED turns
-   red. Release: `KEY UP after N ms`.
-4. Hold the StickS3 front button **A**: `STOP (btn A)`. This is the backup stop path.
-5. Pull the cable: `BUS FAULT` within 3 frames (60 ms). Replug: `Chain Key back`.
+1. **Wiring check at boot.** Serial prints `Wiring RED  (G9): released (unit present, powered)` and
+   the same for BLUE. `OPEN` means nothing is connected. `LOW` means a button is held or the
+   Grove 5 V is off. **B** runs the check again.
+2. Press each button: its own box fills (red or blue), and Serial prints `RED DOWN` and
+   `RED UP after N ms`. If the red button fills the blue box, the unit's wires differ from its
+   docs: swap `kBtnRed` and `kBtnBlue` in `guide_pins.h` and note it in the log.
+3. Press each button 20 times, mixing fast taps and long holds. `glitches` must stay 0. A glitch
+   is a short pulse that puts the line back where it started, which an edge-latched STOP would
+   take for a press. `burst max` is the worst bounce per transition; 1 means clean.
+4. Pull the cable: within 0.5 s both boxes turn orange with `UNPLUGGED`. Both read as pressed,
+   which is the fail-safe. Replug: both `up`.
+5. Press **A** to switch the Grove 5 V off: both buttons read `DOWN` (fail-safe). Press **A**
+   again to switch it back on.
 
-**Record:** probe result (which wire is the key's TX); poll avg/max in µs (press **B** to reset).
+**Record:** the boot wiring lines; `burst max` and `glitches` after 20 presses each; the shortest
+tap (`UP after N ms`); steps 4 and 5 OK.
 
 ## t04: ESP-NOW link (StickS3 ↔ skier stub)
 
@@ -169,23 +183,28 @@ Goal: see how much the XIAO's external antenna extends range, with identical fir
 
 ## t05: both inputs together
 
-Wiring: Chain Key → Grove (as in t03). Joystick2 → Hat2-Bus with a Grove-to-Dupont cable:
-**black → GND (pin 1), red → EXT_5V (pin 3), yellow → G5 (pin 2), white → G4 (pin 4)**. Check pin 1
-against the silkscreen and the StickS3 docs pinout before plugging in.
+Wiring: JoyStick Hat on the Hat2-Bus (fitted while off, as in t02), Dual Button on the Grove port
+(as in t03).
 
 ```bash
 make flash T=t05_inputs_combined
 ```
 
-**Pass:** stick and key changes show in the frame on screen within one tick. Key → `STOP`; A →
-`STOP (btn A)`, flags `0x03`. Pull the joystick: flags gain `0x04` (input fault) and the
-direction is forced to none. Pull the key: fault flag set, and A still stops. The input `cycle` for
-both buses stays well under 20 ms.
-**Record:** cycle time typical/max (press B to reset max).
+Stop behaviour here is still the brief's, not STOP-1..7: STOP lasts while the red button is held,
+and StickS3 button **A** is the backup stop.
 
-Known limitation, to fix in the guide firmware: while the Chain Key is missing, the reconnect
-attempt (`connect()`) blocks for about 60 ms every 0.5 s, which delays a few frames. In the real
-firmware, reconnects move to a separate FreeRTOS task.
+**Pass:**
+- Stick changes show in the frame on screen within one tick.
+- Red button → `STOP`, flags `0x01`. A quick tap still shows STOP for at least one frame (Serial
+  prints it), because the button interrupt latches it.
+- **A** → `STOP (btn A)`, flags `0x03`.
+- Blue button → `blue DOWN` on screen and `blue=1` on Serial; the frame does not change (role
+  open, Q5).
+- Pull the Dual Button cable: `STOP` at once, then within 0.5 s `red UNPLUGGED` and flags `0x05`.
+- Pull the hat off: flags gain `0x04` (input fault) and the direction is forced to none.
+- The input `cycle` stays well under 20 ms.
+
+**Record:** cycle time typical/max (press **B** to reset max).
 
 ---
 
@@ -194,8 +213,8 @@ firmware, reconnects move to a separate FreeRTOS task.
 | Date | Test | Result | Numbers / notes |
 |---|---|---|---|
 | 2026-11-25 | t01 | pass | M5StickS3 (board id 26), ESP32-S3 rev 2, 8 MB flash / 8 MB PSRAM, core 3.3.10, IDF v5.5.4, M5Unified 0.3.0, Grove 5V ON, battery 85 % / 3982 mV. Guide MAC in local `ski_pairing.h` |
-| 2026-11-25 | t02 | pass (after `invertY = true`) | rest X 32.1k–33.0k (varies per release), rest Y ~33.45k; range x 61–65466, y 57–65457 → `fullScale = 31000`; read 1261 µs at 100 kHz (2 transactions); full left push couples ~-4.3k counts into Y. Click and unplug/replug recovery OK |
-| 2026-11-25 | t03 | pass | probe: key TX = white (G10), edges yellow 0 / white 25, config confirmed; 1 device, Chain Key ID 1, fw 1; taps 51–121 ms detected, hold 781 ms; poll avg 3047 µs, max 3405 µs; button A backup and unplug/replug recovery OK |
+| 2026-11-25 | t02 (Unit Joystick2, since replaced) | pass (after `invertY = true`) | rest X 32.1k–33.0k (varies per release), rest Y ~33.45k; range x 61–65466, y 57–65457 → `fullScale = 31000`; read 1261 µs at 100 kHz (2 transactions); full left push couples ~-4.3k counts into Y. Click and unplug/replug recovery OK |
+| 2026-11-25 | t03 (Chain Key, since replaced) | pass | probe: key TX = white (G10), edges yellow 0 / white 25, config confirmed; 1 device, Chain Key ID 1, fw 1; taps 51–121 ms detected, hold 781 ms; poll avg 3047 µs, max 3405 µs; button A backup and unplug/replug recovery OK |
 | 2026-11-30 | t04 | pass | checks a–f pass with the QT Py ESP32-S3 stub; NeoPixel red/green follows the link. Close range: ACK 100 %, app 100 %, RSSI −47 dBm, RTT 3.2 ms avg / 5 ms max; link lost at RSSI −93 dBm ([LINK OK](../media/20261130_LINK_OK.jpg), [LINK LOST](<../media/20261130_LINK LOST.jpg>), videos: [indoor](../media/20261130_INDOOR_TEST.mp4), [outdoor](../media/20261130_OUTDOOR_TEST.mp4)). Range limited by signal strength: RSSI falls to about −90 dBm (receiver floor) at ~20 m indoors and ~30 m outdoors, i.e. no margin at the 30 m target. Both boards have internal antennas only. Next: skier stub on a XIAO ESP32S3 with its U.FL antenna, then re-measure at the same spots |
 | 2026-12-02 | t04b | XIAO +8 dB | Wide outdoor concrete corridor, 70 m long: **both** the QT Py (on-board antenna) and the XIAO ESP32S3 (U.FL antenna) still linked at its far end, vs. ~30 m for the QT Py in open space the day before, so the walls' reflections explain the longer reach. RSSI at 70 m: XIAO −72 dBm, QT Py −80 dBm, so the external antenna is worth about 8 dB (single readings; expect a few dB of scatter). RTT varied 4–80 ms near the far end; link stayed up. Still to do: open-field RSSI at the same spots, worn under a jacket, body in path |
 | 2026-12-02 | t04b open field | XIAO ≫ QT Py | Open space: QT Py (on-board antenna) linked to ~30 m only; XIAO ESP32S3 (U.FL antenna) still linked at 100 m with RSSI −70 dBm, i.e. ~20 dB above the receiver floor. The gap is far larger than the ~8 dB seen in the corridor, probably because the QT Py's small on-board antenna has orientation-dependent weak spots that the corridor's reflections filled in. Next: under-jacket test |

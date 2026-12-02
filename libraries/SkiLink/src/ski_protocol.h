@@ -32,8 +32,9 @@ enum Direction : int8_t {
 
 // StateFrame flags
 constexpr uint8_t kStateStop = 0x01;        // latched stop: all motors on both chains
-constexpr uint8_t kStateBackupStop = 0x02;  // stop came from the StickS3 button, not the Chain Key
-constexpr uint8_t kStateInputFault = 0x04;  // a guide input bus failed; direction/level are zeroed
+constexpr uint8_t kStateBackupStop = 0x02;  // stop came from the StickS3 button, not the stop button
+constexpr uint8_t kStateInputFault = 0x04;  // a guide input failed (joystick I2C, stop-button wiring);
+                                            // direction/level are zeroed
 
 // StatusFrame flags
 constexpr uint8_t kStatusLinkLost = 0x01;   // skier watchdog fired since its previous status
