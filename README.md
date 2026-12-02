@@ -10,6 +10,7 @@ it needs.
 - [docs/00-requirements.md](docs/00-requirements.md): requirements decided after the brief (they take precedence)
 - [docs/01-setup.md](docs/01-setup.md): step-by-step toolchain setup, official docs to read, M5 gotchas
 - [docs/02-tests.md](docs/02-tests.md): test procedures, pass criteria, results log
+- [TODO.md](TODO.md): open tasks
 
 ## Layout
 
@@ -61,7 +62,8 @@ make flash T=t01_board_check
 1. Run t01–t05 and fill in the results log, which fixes the stick range and the Chain wiring.
 2. `firmware/guide/`: merge t05 (inputs → StateFrame) with t04 (link monitor, alarm), and move
    Chain reconnects off the 50 Hz loop.
-3. Skier side: port `SkiLink` and the 0.5 s watchdog into the VibraForge firmware as ski mode.
+3. Skier side: port `SkiLink` and the 0.5 s watchdog into the VibraForge firmware as ski mode, on
+   the XIAO ESP32S3 with external antenna (RF-2).
 4. Open decisions from the brief: joystick mapping (momentary vs. proportional), meaning of the
    forearm levels, link-lost = stop or carry on.
 5. Range walk, body blocking and cold tests. Possible later additions: ESP-NOW encryption (LMK) so

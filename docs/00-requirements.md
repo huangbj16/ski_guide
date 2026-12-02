@@ -63,11 +63,24 @@ later decision:
 | Q3 | Should a latched STOP survive a guide-unit reset (watchdog, brownout)? Today a reset would silently drop it. | Keep the latch in RTC memory, which survives resets other than power-on |
 | Q4 | What should the skier feel during a long latched STOP? Continuous vibration lasts until the guide clears it. | Ask Jen and Arun; e.g. continuous for N s, then a slower repeating pattern |
 
-## Radio and antennas (decided 2026-11-30)
+## Radio and antennas (decided 2026-11-30 and 2026-12-02)
 
 | ID | Requirement |
 |---|---|
 | RF-1 | **Antennas sit outside the clothing layers** on both units, skier and guide: high on the body (shoulder, upper back, helmet), not pressed against skin or under the jacket. The electronics and battery can stay inside for warmth. |
+| RF-2 | **The skier unit's controller is a Seeed XIAO ESP32S3 with its external U.FL antenna**, replacing the Adafruit QT Py ESP32-S3 with its on-board antenna. Decided 2026-12-02. |
+
+RF-2 evidence (t04b, same StickS3 guide, same spots):
+
+| Where | QT Py ESP32-S3 (on-board antenna) | XIAO ESP32S3 (U.FL antenna) |
+|---|---|---|
+| Open field | link to ~30 m only | still linked at 100 m, RSSI −70 dBm (~20 dB above the floor) |
+| Concrete corridor, 70 m (its end) | RSSI −80 dBm | RSSI −72 dBm |
+
+The ~20 dB margin at 100 m is what absorbs a body in the path (10–30 dB). Consequences: the
+VibraForge firmware's pin definitions must be ported to the XIAO (it uses the XIAO footprint, but
+the GPIO numbers differ from the QT Py's), and the antenna needs a mount outside the clothing
+(RF-1). Still to measure: the under-jacket test in [TODO.md](../TODO.md).
 
 > **Gotcha: the body is the biggest loss in the link.** At 2.4 GHz a human body between or
 > against the antennas costs roughly 10–30 dB, more than any antenna upgrade gains. t04 measured
