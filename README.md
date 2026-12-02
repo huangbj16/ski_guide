@@ -54,14 +54,13 @@ make flash T=t01_board_check
 
 - All six test sketches compile, with no warnings at `--warnings all` in project code, on the
   M5Stack 3.3.10 package (IDF 5.5.4) with M5Unified 0.3.0 and M5GFX 0.3.0.
-- t01–t04 passed on hardware (results log). On 2026-12-02 the guide inputs changed to the
-  JoyStick Hat and the Dual Button (HW-1, HW-2), and t02, t03 and t05 were rewritten for them;
-  they have not run on hardware yet.
+- t01–t05 passed on hardware (results log). On 2026-12-02 the guide inputs changed to the
+  JoyStick Hat and the Dual Button (HW-1, HW-2); t02, t03 and t05 were rewritten for them and
+  passed the same day.
 
 ## Next steps
 
-1. Run the new t02, t03 and t05 and fill in the results log, which fixes the stick orientation and
-   range.
+1. (Done 2026-12-02: t02, t03 and t05 on the new inputs.)
 2. `firmware/guide/`: merge t05 (inputs → StateFrame) with t04 (link monitor, alarm), and
    implement STOP-1..7.
 3. Skier side: port `SkiLink` and the 0.5 s watchdog into the VibraForge firmware as ski mode, on
