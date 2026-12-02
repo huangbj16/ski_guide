@@ -85,20 +85,21 @@ make flash T=t03_chain_key
 
 **Record:** probe result (which wire is the key's TX); poll avg/max in µs (press **B** to reset).
 
-## t04: ESP-NOW link (StickS3 ↔ skier stub on an Adafruit QT Py ESP32-S3)
+## t04: ESP-NOW link (StickS3 ↔ skier stub)
 
-The skier stub runs on an **Adafruit QT Py ESP32-S3 (No PSRAM)** built with the Espressif core
-(IDE: *Tools → Board → esp32 → Adafruit QT Py ESP32-S3 No PSRAM*; board defaults are fine). Its
-on-board NeoPixel shows the link: **red** while booting or with no link, **green** while valid
-frames arrive. It turns red again within 0.5 s of losing the link.
+The same skier stub builds for two boards (Espressif core, board defaults):
 
-1. Flash the skier stub onto the QT Py, which usually appears as `/dev/ttyACM1` when both boards
-   are plugged in. Use `make ports` to check. The upload resets it with a 1200-baud touch, so the
-   port can briefly disappear. If the upload can't connect, hold BOOT, tap RESET, release BOOT, and
-   try again.
+| Board | Make | IDE board | Antenna | Link LED |
+|---|---|---|---|---|
+| Adafruit QT Py ESP32-S3 (No PSRAM) | `SKIER_BOARD=qtpy` (default) | esp32 → Adafruit QT Py ESP32-S3 No PSRAM | on-board | NeoPixel red = no link, green = link |
+| Seeed XIAO ESP32S3 | `SKIER_BOARD=xiao` | esp32 → XIAO_ESP32S3 | U.FL external only, **must be attached** (the board has no on-board antenna) | yellow LED blinking = no link, steady = link |
+
+1. Flash the skier stub onto the skier board, which usually appears as `/dev/ttyACM1` when both
+   boards are plugged in. Use `make ports` to check. If the upload can't connect: on the QT Py,
+   hold BOOT, tap RESET, release BOOT; on the XIAO, hold BOOT while plugging in USB, then release.
 
 ```bash
-make upload T=t04_espnow_skier_stub PORT=/dev/ttyACM1
+make upload T=t04_espnow_skier_stub SKIER_BOARD=xiao PORT=/dev/ttyACM1
 ```
 
 2. Open its monitor in a second terminal:
@@ -137,6 +138,34 @@ so it can be logged with `make monitor | tee link.csv`.
 In broadcast (learning) mode the ACK column always shows 100 %: broadcast frames are never
 acknowledged. Read ACK only in unicast. **App delivery** comes from the skier's own frame count,
 so it holds in both modes.
+
+### t04b: antenna A/B range walk (QT Py on-board antenna vs. XIAO U.FL antenna)
+
+Goal: see how much the XIAO's external antenna extends range, with identical firmware.
+
+- **Swapping boards:** power only one skier stub at a time. With `kSkierMac` left at zero, the
+  StickS3 learns the first stub that answers after it boots, so **reset the StickS3 after every
+  swap**. Its screen then says `unicast` again.
+- **Same conditions for both runs:** outdoors, line of sight, same route and marked spots (10, 20,
+  30 m … until the link drops). Put the stub on a power bank at a fixed height (about 1.2 m, e.g.
+  on a post or tripod) with nothing within 10 cm. Stand the XIAO's antenna upright. Hold the
+  StickS3 the same way every time, at chest height, arm away from the body.
+- **At each spot,** wait about 10 s, then read `RSSI`, `ACK` and `app` from the guide screen.
+  The screen's RSSI is measured on frames from the skier; the link is reciprocal, so the skier's
+  antenna improves both directions by the same amount.
+- **The limit** is where RSSI reaches about −90 dBm and ACK falls below about 90 %.
+- **Optional, closer to the real use:** repeat the XIAO run with the stub worn outside a jacket
+  on the shoulder (RF-1), to see the body's effect.
+
+| Distance | QT Py RSSI / ACK % | XIAO RSSI / ACK % | XIAO worn RSSI / ACK % |
+|---|---|---|---|
+| 10 m | | | |
+| 20 m | | | |
+| 30 m | | | |
+| 40 m | | | |
+| 50 m | | | |
+| 60 m | | | |
+| limit | | | |
 
 ## t05: both inputs together
 

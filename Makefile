@@ -17,13 +17,17 @@ BAUD       ?= 115200
 T          ?= t01_board_check
 
 FQBN_GUIDE ?= m5stack:esp32:m5stack_sticks3
-# Adafruit QT Py ESP32-S3 (No PSRAM), Espressif core. Its board defaults (TinyUSB CDC on boot,
-# 1200-baud reset for upload) need no options. Override for another board: FQBN_SKIER=esp32:esp32:...
-FQBN_SKIER ?= esp32:esp32:adafruit_qtpy_esp32s3_nopsram
+# Skier-side test board, Espressif core with board defaults: SKIER_BOARD=qtpy (Adafruit QT Py
+# ESP32-S3 No PSRAM, on-board antenna) or SKIER_BOARD=xiao (Seeed XIAO ESP32S3, U.FL antenna).
+# Any other board: FQBN_SKIER=esp32:esp32:...
+SKIER_BOARD ?= qtpy
+FQBN_SKIER_qtpy := esp32:esp32:adafruit_qtpy_esp32s3_nopsram
+FQBN_SKIER_xiao := esp32:esp32:XIAO_ESP32S3
+FQBN_SKIER ?= $(FQBN_SKIER_$(SKIER_BOARD))
 
 SKETCH := firmware/tests/$(T)
 FQBN   := $(if $(findstring skier,$(T)),$(FQBN_SKIER),$(FQBN_GUIDE))
-BUILD  := build/$(T)
+BUILD  := build/$(T)-$(word 3,$(subst :, ,$(FQBN)))
 TESTS  := $(notdir $(wildcard firmware/tests/t*))
 
 .PHONY: compile upload monitor flash all ports clean

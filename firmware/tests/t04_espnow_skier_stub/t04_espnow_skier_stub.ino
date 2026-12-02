@@ -1,9 +1,10 @@
-// t04 (skier side) - ESP-NOW stub, built for the Adafruit QT Py ESP32-S3 (No PSRAM); it also
-// builds for any other ESP32. It drives no motors, and only stands in for the skier firmware's
-// link logic.
-//
-// Status LED (the QT Py's on-board NeoPixel): red while booting or with no link, green while
-// valid frames arrive. Boards without RGB_BUILTIN just skip the LED.
+// t04 (skier side) - ESP-NOW stub. It drives no motors, and only stands in for the skier
+// firmware's link logic. The same sketch builds for both skier test boards, so a range A/B
+// compares identical firmware and only the board and antenna differ:
+//   - Adafruit QT Py ESP32-S3 (No PSRAM): on-board antenna. NeoPixel red = no link, green = link.
+//   - Seeed XIAO ESP32S3: U.FL external antenna only (there is no on-board antenna, so it must be
+//     attached). Single yellow user LED: blinking = no link, steady = link.
+// Other ESP32 boards build too: they use RGB_BUILTIN if they have one, else no LED.
 //
 // - Accepts StateFrames from the guide (fixed MAC in ski_pairing.h, or learned on first contact).
 // - Checks sequence numbers: counts gaps (lost frames), duplicates and reordering.
@@ -31,13 +32,23 @@ ski::StateFrame last = {};
 
 constexpr uint8_t kLedLevel = 48;  // 0-255; the NeoPixel is glaring at full power
 
-void showLink(bool up) {
-#ifdef RGB_BUILTIN
-  if (up) {
-    rgbLedWrite(RGB_BUILTIN, 0, kLedLevel, 0);
-  } else {
-    rgbLedWrite(RGB_BUILTIN, kLedLevel, 0, 0);
+void initLed() {
+#if !defined(RGB_BUILTIN) && defined(ARDUINO_XIAO_ESP32S3)
+  pinMode(LED_BUILTIN, OUTPUT);
+#endif
+}
+
+// Shows linkUp; call every loop so the XIAO's blink keeps running.
+void updateLed(uint32_t now) {
+#if defined(RGB_BUILTIN)
+  static int shown = -1;
+  if (shown != linkUp) {
+    shown = linkUp;
+    rgbLedWrite(RGB_BUILTIN, linkUp ? 0 : kLedLevel, linkUp ? kLedLevel : 0, 0);
   }
+#elif defined(ARDUINO_XIAO_ESP32S3)
+  const bool on = linkUp || (now / 250) % 2;    // 2 Hz blink while the link is down
+  digitalWrite(LED_BUILTIN, on ? LOW : HIGH);  // the XIAO's user LED lights on LOW
 #endif
 }
 
@@ -96,7 +107,6 @@ void handleFrame(const ski::RxPacket& p) {
 
   if (!linkUp) {
     linkUp = true;
-    showLink(true);
     Serial.println("LINK UP");
   }
   printCommandIfChanged(f);
@@ -109,14 +119,19 @@ void handleFrame(const ski::RxPacket& p) {
 }
 
 void setup() {
-  showLink(false);
+  initLed();
+  updateLed(millis());
   Serial.begin(115200);
   delay(1500);
 
   uint8_t mac[6];
   ski::Link::ownMac(mac);
-  Serial.printf("\nt04 skier stub. Skier MAC %s  ->  constexpr uint8_t kSkierMac[6] = %s;\n",
-                ski::Link::macToString(mac).c_str(), ski::Link::macToInitializer(mac).c_str());
+  Serial.printf("\nt04 skier stub on %s. Skier MAC %s  ->  constexpr uint8_t kSkierMac[6] = %s;\n",
+                ARDUINO_BOARD, ski::Link::macToString(mac).c_str(),
+                ski::Link::macToInitializer(mac).c_str());
+#if defined(ARDUINO_XIAO_ESP32S3)
+  Serial.println("XIAO ESP32S3: no on-board antenna. The U.FL antenna must be attached.");
+#endif
   if (!radio.begin(ski::kChannel, ski::kGuideMac)) {
     Serial.println("ESP-NOW init failed");
   }
@@ -133,9 +148,9 @@ void loop() {
   if (linkUp && now - lastValidMs > ski::kLinkTimeoutMs) {
     linkUp = false;
     lostSinceStatus = true;
-    showLink(false);
     Serial.println("LINK LOST (would play the link-lost pattern)");
   }
+  updateLed(now);
 
   if (now - lastSecond >= 1000) {
     lastSecond = now;

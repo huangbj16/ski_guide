@@ -100,7 +100,7 @@ arduino-cli board listall StickS3
 Expect `M5StickS3   m5stack:esp32:m5stack_sticks3`. The package is M5Stack's build of
 Arduino-ESP32 3.3.10 (ESP-IDF 5.5) with their boards added. It downloads about 40 MB, plus
 toolchains and per-chip libraries, which come to roughly 1–1.5 GB in total. The Espressif package
-you already have (`esp32:esp32` 3.2.1) stays installed, and we use it for the skier stub (QT Py ESP32-S3).
+you already have (`esp32:esp32` 3.2.1) stays installed, and we use it for the skier stub (QT Py ESP32-S3 or XIAO ESP32S3).
 
 The StickS3 board defaults are already right, so leave the Tools menu alone: USB CDC On Boot =
 Enabled, USB Mode = Hardware CDC/JTAG, PSRAM = OPI, Partition = 8 MB (3 MB app).
@@ -164,7 +164,7 @@ about 1 s at boot and repeat their key lines.
 | Monitor | `make monitor` (Ctrl-C quits) | Serial Monitor, 115200 |
 | Build + flash + monitor | `make flash T=t02_joystick2` | — |
 | Other port | `make upload T=... PORT=/dev/ttyACM1` | Tools → Port |
-| Skier stub (QT Py ESP32-S3) | `make upload T=t04_espnow_skier_stub PORT=/dev/ttyACM1` | Board: esp32 → Adafruit QT Py ESP32-S3 No PSRAM |
+| Skier stub (QT Py or XIAO) | `make upload T=t04_espnow_skier_stub SKIER_BOARD=qtpy\|xiao PORT=/dev/ttyACM1` | Board: esp32 → Adafruit QT Py ESP32-S3 No PSRAM, or XIAO_ESP32S3 |
 
 ## M5 gotchas collected while setting this up
 

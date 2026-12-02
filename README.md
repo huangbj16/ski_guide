@@ -26,7 +26,7 @@ libraries/
     src/chain_key.*      Chain Key polling via M5Chain, with fault detection
 firmware/tests/
   t01_board_check        t02_joystick2        t03_chain_key
-  t04_espnow_guide       t04_espnow_skier_stub (QT Py ESP32-S3)   t05_inputs_combined
+  t04_espnow_guide       t04_espnow_skier_stub (QT Py or XIAO ESP32S3)   t05_inputs_combined
 Makefile                 arduino-cli wrapper: make compile|upload|monitor|flash|all T=<test>
 ```
 
