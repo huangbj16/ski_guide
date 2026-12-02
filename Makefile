@@ -17,10 +17,10 @@ BAUD       ?= 115200
 T          ?= t01_board_check
 
 FQBN_GUIDE ?= m5stack:esp32:m5stack_sticks3
-# Skier-side test board, Espressif core with board defaults: SKIER_BOARD=qtpy (Adafruit QT Py
-# ESP32-S3 No PSRAM, on-board antenna) or SKIER_BOARD=xiao (Seeed XIAO ESP32S3, U.FL antenna).
-# Any other board: FQBN_SKIER=esp32:esp32:...
-SKIER_BOARD ?= qtpy
+# Skier-side test board, Espressif core with board defaults: SKIER_BOARD=xiao (Seeed XIAO ESP32S3,
+# U.FL antenna; the skier board since RF-2) or SKIER_BOARD=qtpy (Adafruit QT Py ESP32-S3 No PSRAM,
+# on-board antenna). Any other board: FQBN_SKIER=esp32:esp32:...
+SKIER_BOARD ?= xiao
 FQBN_SKIER_qtpy := esp32:esp32:adafruit_qtpy_esp32s3_nopsram
 FQBN_SKIER_xiao := esp32:esp32:XIAO_ESP32S3
 FQBN_SKIER ?= $(FQBN_SKIER_$(SKIER_BOARD))

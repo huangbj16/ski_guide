@@ -28,6 +28,7 @@ libraries/
 firmware/tests/
   t01_board_check        t02_joystick_hat     t03_dual_button
   t04_espnow_guide       t04_espnow_skier_stub (QT Py or XIAO ESP32S3)   t05_inputs_combined
+  t06_poc_guide          t06_poc_skier (demo: stick + stop → ESP-NOW → VibraForge units)
 Makefile                 arduino-cli wrapper: make compile|upload|monitor|flash|all T=<test>
 ```
 
@@ -52,7 +53,7 @@ make flash T=t01_board_check
 
 ## Status
 
-- All six test sketches compile, with no warnings at `--warnings all` in project code, on the
+- All eight test sketches compile, with no warnings at `--warnings all` in project code, on the
   M5Stack 3.3.10 package (IDF 5.5.4) with M5Unified 0.3.0 and M5GFX 0.3.0.
 - t01–t05 passed on hardware (results log). On 2026-12-02 the guide inputs changed to the
   JoyStick Hat and the Dual Button (HW-1, HW-2); t02, t03 and t05 were rewritten for them and

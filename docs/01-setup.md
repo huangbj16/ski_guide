@@ -114,6 +114,13 @@ IDE: *Tools → Board → M5Stack → M5StickS3*.
 arduino-cli lib install "M5Unified@0.3.0" "M5GFX@0.3.0"
 ```
 
+The skier demo (`t06_poc_skier`) also needs EspSoftwareSerial, which VibraForge's control-unit
+firmware uses for its sub-chains (8.1.0 is already installed here):
+
+```bash
+arduino-cli lib install "EspSoftwareSerial@8.1.0"
+```
+
 - The JoyStick Hat and the Dual Button need no driver library: `libraries/GuideInputs` has a
   small I2C driver for the hat, built from its register map, that reports I2C errors, plus the
   button input with its wiring check. M5Chain, installed earlier for the Chain Key, is no longer
@@ -132,7 +139,7 @@ ln -s "$PWD/libraries/SkiLink" "$PWD/libraries/GuideInputs" ~/Arduino/libraries/
 make all
 ```
 
-All six sketches must build. The StickS3 sketches are checked against this package (IDF 5.5), the
+All test sketches must build. The StickS3 sketches are checked against this package (IDF 5.5), the
 skier stub against the Espressif 3.2.1 core (IDF 5.4). The one IDF-version-specific path is the
 ESP-NOW send-callback signature in `ski_link.h`, which is guarded with `ESP_IDF_VERSION`.
 
@@ -166,7 +173,7 @@ about 1 s at boot and repeat their key lines.
 | Monitor | `make monitor` (Ctrl-C quits) | Serial Monitor, 115200 |
 | Build + flash + monitor | `make flash T=t02_joystick_hat` | — |
 | Other port | `make upload T=... PORT=/dev/ttyACM1` | Tools → Port |
-| Skier stub (QT Py or XIAO) | `make upload T=t04_espnow_skier_stub SKIER_BOARD=qtpy\|xiao PORT=/dev/ttyACM1` | Board: esp32 → Adafruit QT Py ESP32-S3 No PSRAM, or XIAO_ESP32S3 |
+| Skier sketches (XIAO by default) | `make upload T=t06_poc_skier PORT=/dev/ttyACM1`; the QT Py with `SKIER_BOARD=qtpy` | Board: esp32 → XIAO_ESP32S3, or Adafruit QT Py ESP32-S3 No PSRAM |
 
 ## M5 gotchas collected while setting this up
 

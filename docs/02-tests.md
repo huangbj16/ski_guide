@@ -11,6 +11,7 @@ firmware (stick range, poll times, link figures).
 | t03_dual_button | StickS3 | Dual Button → Grove | wiring check, which button is which, bounce and glitches, fail-safe when unplugged or unpowered |
 | t04_espnow_guide + t04_espnow_skier_stub | StickS3 + QT Py ESP32-S3 | none | link, ACK rate, delivery, RTT, watchdogs both ways, pairing |
 | t05_inputs_combined | StickS3 | JoyStick Hat → Hat2-Bus, Dual Button → Grove | both inputs together, StateFrame contents, tap latching, fault flags, cycle time |
+| t06_poc_guide + t06_poc_skier | StickS3 + VibraForge control unit (XIAO ESP32S3) | as t05; three vibration units on sub-chain D0 | proof-of-concept demo: stick and stop button → ESP-NOW → vibration |
 
 ## Hardware note: guide inputs (HW-1, HW-2)
 
@@ -105,8 +106,8 @@ The same skier stub builds for two boards (Espressif core, board defaults):
 
 | Board | Make | IDE board | Antenna | Link LED |
 |---|---|---|---|---|
-| Adafruit QT Py ESP32-S3 (No PSRAM) | `SKIER_BOARD=qtpy` (default) | esp32 → Adafruit QT Py ESP32-S3 No PSRAM | on-board | NeoPixel red = no link, green = link |
-| Seeed XIAO ESP32S3 | `SKIER_BOARD=xiao` | esp32 → XIAO_ESP32S3 | U.FL external only, **must be attached** (the board has no on-board antenna) | yellow LED blinking = no link, steady = link |
+| Adafruit QT Py ESP32-S3 (No PSRAM) | `SKIER_BOARD=qtpy` | esp32 → Adafruit QT Py ESP32-S3 No PSRAM | on-board | NeoPixel red = no link, green = link |
+| Seeed XIAO ESP32S3 | `SKIER_BOARD=xiao` (default since RF-2) | esp32 → XIAO_ESP32S3 | U.FL external only, **must be attached** (the board has no on-board antenna) | yellow LED blinking = no link, steady = link |
 
 1. Flash the skier stub onto the skier board, which usually appears as `/dev/ttyACM1` when both
    boards are plugged in. Use `make ports` to check. If the upload can't connect: on the QT Py,
@@ -205,6 +206,53 @@ and StickS3 button **A** is the backup stop.
 - The input `cycle` stays well under 20 ms.
 
 **Record:** cycle time typical/max (press **B** to reset max).
+
+## t06: proof-of-concept demo (input → ESP-NOW → vibration)
+
+The first end-to-end run: the guide's stick and stop button drive three vibration units on the
+skier side.
+
+**Skier side:** a VibraForge control unit with the XIAO ESP32S3 and its U.FL antenna attached. Three
+vibration units hang on sub-chain **D0**, addresses 0, 1, 2 counted from the control unit. To use
+another port, change `kChain` in the sketch. Flashing replaces the stock BLE firmware until you
+flash that back.
+
+| Guide input | Skier output (all 170 Hz) |
+|---|---|
+| stick left | unit 0 at intensity 7, while held |
+| stick right | unit 1 at intensity 7, while held |
+| red button | **STOP**: unit 2 at intensity 15 (full), latched; units 0 and 1 off |
+| StickS3 **A** held 1 s | clears STOP; refused while the red button still reads pressed |
+| nothing for 0.5 s (link lost) | all units off, XIAO LED blinks |
+
+The up/down axis, the blue button and button B do nothing in this demo.
+
+1. Flash the skier first and watch its boot: units 0, 1, 2 pulse once each, in order (wiring
+   check).
+
+```bash
+make upload T=t06_poc_skier PORT=/dev/ttyACM1
+```
+
+```bash
+make monitor PORT=/dev/ttyACM1
+```
+
+2. Flash the guide:
+
+```bash
+make flash T=t06_poc_guide
+```
+
+**Pass:**
+- The guide's top bar turns green with `LINK OK`, and the XIAO LED goes steady.
+- Left and right each buzz their own unit for as long as the stick is held, and stop at centre.
+- A red press starts unit 2 at full strength at once. It keeps running after release, and
+  pushing the stick does nothing.
+- Holding **A** for 1 s stops it (high beep). Holding **A** while the red button is still down
+  gives a low beep and STOP stays.
+- Switch the guide off: all units stop within 0.5 s and the XIAO LED blinks. Switch it on: `LINK UP`
+  again with no re-pairing.
 
 ---
 
