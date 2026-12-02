@@ -10,17 +10,19 @@
 #include <stdint.h>
 
 // Defaults are for the JoyStick Hat's calibrated output (register 0x02: -127..127 per axis, 0 at
-// rest after the hat's own centre calibration). The orientation flags and fullScale are
-// placeholders until t02 measures this hat on the StickS3.
+// rest after the hat's own centre calibration), measured with t02 on 2026-12-02: no orientation flag
+// needed; x reaches -127..127 and down -127 (the hat clips there), but up only ~108; after a release
+// the stick rests at (0, 0) or up to (11, -8).
 struct StickConfig {
   bool swapAxes = false;          // set if left/right moves the unit's Y reading
   bool invertX = false;           // set so that pushing right gives x > 0
   bool invertY = false;           // set so that pushing up gives y > 0
   float nominalCenter = 0.0f;     // the hat reports 0 at rest
   float maxCenterOffset = 30.0f;  // reject a boot centre further than this from nominal
-  float fullScale = 100.0f;       // counts from centre to full deflection (nominal 127); keep it a
-                                  // little below what t02 measures, so a full push reaches 1.0
-  float deadZone = 0.12f;         // fraction of full scale ignored around centre
+  float fullScale = 100.0f;       // counts from centre to full deflection: the shortest side (up,
+                                  // ~108) minus the rest drift (~8), so a full push reaches 1.0
+  float deadZone = 0.15f;         // fraction of full scale ignored around centre; covers the
+                                  // 11-count rest drift with a few counts to spare
   float dirOn = 0.50f;            // |x| that starts a left/right command
   float dirOff = 0.35f;           // |x| below which it stops
   float levelSteps[3] = {0.30f, 0.60f, 0.90f};  // y needed for level 1, 2, 3
