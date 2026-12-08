@@ -16,6 +16,10 @@
 // The display is for the bench. In the field the case hides it, so every event also has a sound:
 // emergency 2 kHz blip, reset 1.2 kHz blip, reset refused 300 Hz buzz, link lost 880 Hz beep every
 // 0.5 s, link back 2.5 kHz chirp, input fault 440 Hz beep every 2 s.
+//
+// Stick diagnosis on the serial monitor: every stick-up emergency prints a TRACE of the stick from
+// 240 ms before to 80 ms after the trigger, one line per 5 ms sample. Typing s (then Enter) in the
+// monitor toggles a live STICK line at 50 Hz.
 
 #include <M5Unified.h>
 #include <dual_button.h>
@@ -68,6 +72,24 @@ uint16_t seq = 0;
 bool haveStatus = false;
 uint32_t lastStatusMs = 0, rttMs = 0;
 int8_t rssi = 0;
+
+// Stick trace: a ring of the latest samples. A stick-up trigger records kTraceAfter more, then the
+// whole ring is copied out and printed a line per loop pass, so the dump never stalls the loop.
+struct StickSample {
+  uint16_t ms;     // millis(), low 16 bits
+  int8_t x, y;     // hat reading, -127..127, up and right positive
+  int8_t sx, sy;   // after centring and dead zone, % of full deflection (what the zones use)
+  bool click, ok;
+  Zone zone;
+};
+constexpr int kTraceLen = 64;    // 320 ms at 5 ms
+constexpr int kTraceAfter = 16;  // of which 80 ms after the trigger
+StickSample trace[kTraceLen], dump[kTraceLen];
+int traceHead = 0;       // next slot in trace
+int traceAfter = -1;     // samples still to record after a trigger; -1 = not tracing
+int dumpPos = -1;        // next dump line to print; -1 = nothing to print
+uint16_t traceTriggerMs = 0;
+bool streamStick = false;
 
 bool linkUp() { return haveStatus && millis() - lastStatusMs <= ski::kLinkTimeoutMs; }
 bool buttonsFault() { return lineOpen[DualButton::kRed] || lineOpen[DualButton::kBlue]; }
@@ -160,6 +182,64 @@ void tryReset() {
   M5.Speaker.tone(1200, 80);
 }
 
+const char* zoneShort(Zone z) {
+  switch (z) {
+    case Zone::kLeft: return "L";
+    case Zone::kRight: return "R";
+    case Zone::kUp: return "UP";
+    case Zone::kDown: return "DN";
+    default: return "-";
+  }
+}
+
+void recordSample(int8_t x, int8_t y, bool click, bool ok, Zone z) {
+  static uint8_t streamDiv = 0;
+  StickSample& s = trace[traceHead];
+  s = {uint16_t(millis()), x, y, int8_t(lroundf(shaper.x() * 100)), int8_t(lroundf(shaper.y() * 100)),
+       click, ok, z};
+  traceHead = (traceHead + 1) % kTraceLen;
+  if (traceAfter > 0 && --traceAfter == 0) {
+    for (int i = 0; i < kTraceLen; i++) dump[i] = trace[(traceHead + i) % kTraceLen];  // oldest first
+    traceAfter = -1;
+    dumpPos = 0;
+  }
+  if (streamStick && ++streamDiv >= 4) {  // 50 Hz
+    streamDiv = 0;
+    Serial.printf("STICK x %4d y %4d  sx %4d sy %4d  %s%s %s\n", s.x, s.y, s.sx, s.sy,
+                  s.click ? "click " : "", s.ok ? "" : "FAULT", zoneShort(s.zone));
+  }
+}
+
+// Starts a trace unless one is still being recorded or printed.
+void startTrace() {
+  if (traceAfter >= 0 || dumpPos >= 0) return;
+  traceTriggerMs = uint16_t(millis());
+  traceAfter = kTraceAfter;
+}
+
+// One dump line per call, and only while the USB buffer has room: with the TX timeout at 0 a full
+// buffer would drop text.
+void printTrace() {
+  if (dumpPos < 0) return;
+  if (!Serial) {  // no monitor attached
+    dumpPos = -1;
+    return;
+  }
+  if (Serial.availableForWrite() < 64) return;
+  if (dumpPos == 0) {
+    Serial.println("TRACE stick-up trigger at t = 0 ms. t: ms, x y: hat -127..127, sx sy: % after "
+                   "dead zone, zone");
+  }
+  const StickSample& s = dump[dumpPos];
+  Serial.printf("TRACE t %5d  x %4d y %4d  sx %4d sy %4d  %s%s %s\n",
+                int16_t(s.ms - traceTriggerMs), s.x, s.y, s.sx, s.sy, s.click ? "click " : "",
+                s.ok ? "" : "FAULT", zoneShort(s.zone));
+  if (++dumpPos == kTraceLen) {
+    Serial.println("TRACE end");
+    dumpPos = -1;
+  }
+}
+
 void readStick() {
   int8_t x = 0, y = 0;
   bool click = false;
@@ -183,10 +263,12 @@ void readStick() {
   }
 
   const Zone z = (ok && !click) ? classify(shaper.x(), shaper.y(), zone) : Zone::kCenter;
+  recordSample(x, y, click, ok, z);
   if (z == zone) return;
   zone = z;
   if (z == Zone::kUp) {
     latch(Cause::kStickUp);
+    startTrace();
   } else if (z == Zone::kDown && !latched) {
     slowStopCount++;
     slowStopMs = millis();
@@ -369,6 +451,12 @@ void loop() {
   }
 
   if (M5.BtnA.wasPressed()) latch(Cause::kButtonA);  // STOP-6
+  while (Serial.available()) {
+    if (Serial.read() == 's') {
+      streamStick = !streamStick;
+      Serial.printf("Stick stream %s\n", streamStick ? "ON (type s to stop)" : "OFF");
+    }
+  }
   if ((int32_t)(now - nextStick) >= 0) {
     nextStick = now + kStickPeriodMs;
     readStick();
@@ -379,6 +467,7 @@ void loop() {
     sendCommand();
   }
   handleRx();
+  printTrace();
 
   const bool up = linkUp();
   if (wasUp && !up) {

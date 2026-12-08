@@ -70,7 +70,7 @@ Button (red and blue).
 | Stick left | Left chest, 7 | While held |
 | Stick right | Right chest, 7 | While held |
 | Blue button | Left arm, 3 (speed up) | While held |
-| Red button | Left arm, 12 (slow down). Wins over blue | While held |
+| Red button | Left arm, 12 (slow down). Wins over blue: with both held the skier gets slow down, never a speed-up | While held |
 | Stick down | Slow stop: right arm, 12, 4 Hz square wave (125 ms on, 125 ms off) | 5 s per tilt; tilting again restarts it |
 | Stick up, or button A | Emergency alarm: all four units, 15 | 5 s, then silent but latched until a reset |
 | Link lost, seen by either unit | The same emergency alarm | 5 s, then silent but latched until a reset |

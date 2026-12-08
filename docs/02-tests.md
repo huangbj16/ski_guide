@@ -310,6 +310,11 @@ make flash T=guide
 **Record:** `STATS loop max`; whether 80 % up is easy to reach on purpose and never reached while
 steering; whether intensity 3 (speed up) can be felt through a sleeve.
 
+**Stick diagnosis:** every stick-up emergency prints a `TRACE` block on the guide's serial monitor:
+the stick from 240 ms before to 80 ms after the trigger, one line per 5 ms sample (`x y` = the hat's
+reading, `sx sy` = % after the dead zone, which the zones use). Copy the whole block into the log
+for any emergency you did not mean. Typing `s` in the monitor toggles a live `STICK` line at 50 Hz.
+
 ---
 
 ## Results log
