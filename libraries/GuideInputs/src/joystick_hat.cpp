@@ -16,11 +16,32 @@ bool JoystickHat::present() {
 
 bool JoystickHat::read(int8_t& x, int8_t& y, bool& pressed) {
   uint8_t b[3];
-  if (!readReg(kRegPosition, b, sizeof(b))) return false;
-  x = static_cast<int8_t>(b[0]);
-  y = static_cast<int8_t>(b[1]);
+  if (!readReg(kRegPosition, b, sizeof(b))) {
+    haveLast_ = false;  // after a gap, believe the next reading
+    return false;
+  }
+  const uint32_t now = millis();
+  const bool recent = haveLast_ && now - lastReadMs_ <= kWrapGapMs;
+  x = unwrap(static_cast<int8_t>(b[0]), ax_, recent);
+  y = unwrap(static_cast<int8_t>(b[1]), ay_, recent);
   pressed = (b[2] == 0);
+  lastReadMs_ = now;
+  haveLast_ = true;
   return true;
+}
+
+int8_t JoystickHat::unwrap(int8_t v, Axis& a, bool recent) {
+  const bool wrapped = recent && a.run < kWrapMaxRun &&
+                       ((a.last <= -kWrapRail && v >= kWrapFar) ||
+                        (a.last >= kWrapRail && v <= -kWrapFar));
+  if (wrapped) {
+    a.run++;
+    wraps_++;
+    return a.last < 0 ? -127 : 127;  // a.last stays on the rail
+  }
+  a.run = 0;
+  a.last = v;
+  return v;
 }
 
 bool JoystickHat::readRaw(uint16_t& x, uint16_t& y) {

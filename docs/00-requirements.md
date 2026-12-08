@@ -110,6 +110,7 @@ more. Tilt is ignored while the stick is pressed, because pressing it tends to t
 |---|---|
 | Dual Button unplugged | An open line reads as pressed, which would mean nonstop "slow down", so both buttons are ignored while either line is open. Input-fault flag set; guide fault beep. |
 | JoyStick Hat not answering | Stick ignored (no direction, no slow stop). Input-fault flag set; guide fault beep. Button A still stops, but a reset needs the stick. |
+| JoyStick Hat reading wraps | Held at full deflection, the hat now and then reports a value just past the end wrapped to the far side (full down read as +97…+117 for one or two reads), which latched false emergencies. The driver puts such a jump back on the rail it came from, for at most 20 ms ([joystick_hat.h](../libraries/GuideInputs/src/joystick_hat.h)); the guide's `STATS` line counts them. Found 2026-12-08. |
 | Vibration unit or cable dead | Not detectable: the sub-chains only transmit. At boot the skier pulses each unit in turn (left arm, left chest, right arm, right chest); check it before each run. |
 
 ### Guide sounds

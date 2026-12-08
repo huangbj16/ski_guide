@@ -445,8 +445,9 @@ void loop() {
   if (now - lastStats >= kStatsMs) {
     lastStats = now;
     // Worst case from an input to its frame on air is about one stick period plus this.
-    Serial.printf("STATS loop max %lu us, stick errors %lu\n", (unsigned long)maxPassUs,
-                  (unsigned long)joy.errorCount());
+    Serial.printf("STATS loop max %lu us, stick errors %lu, stick wraps fixed %lu\n",
+                  (unsigned long)maxPassUs, (unsigned long)joy.errorCount(),
+                  (unsigned long)joy.wrapCount());
     maxPassUs = 0;
   }
 
