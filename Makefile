@@ -5,9 +5,10 @@
 #   make upload  T=t02_joystick_hat       build + flash (PORT=/dev/ttyACM0 by default)
 #   make monitor                          serial monitor, Ctrl-C to quit
 #   make flash   T=t02_joystick_hat       upload, then monitor
-#   make all                              build every test (compile check)
+#   make all                              build every sketch (compile check)
 #   make ports                            list connected boards
 #
+# T names a field firmware (firmware/guide, firmware/skier) or a bench test (firmware/tests/...).
 # Sketches whose name contains "skier" build for the skier-side board (FQBN_SKIER),
 # everything else for the M5StickS3 (FQBN_GUIDE).
 
@@ -25,10 +26,11 @@ FQBN_SKIER_qtpy := esp32:esp32:adafruit_qtpy_esp32s3_nopsram
 FQBN_SKIER_xiao := esp32:esp32:XIAO_ESP32S3
 FQBN_SKIER ?= $(FQBN_SKIER_$(SKIER_BOARD))
 
-SKETCH := firmware/tests/$(T)
+SKETCH := $(or $(wildcard firmware/$(T)/$(T).ino),firmware/tests/$(T))
+SKETCH := $(patsubst %/$(T).ino,%,$(SKETCH))
 FQBN   := $(if $(findstring skier,$(T)),$(FQBN_SKIER),$(FQBN_GUIDE))
 BUILD  := build/$(T)-$(word 3,$(subst :, ,$(FQBN)))
-TESTS  := $(notdir $(wildcard firmware/tests/t*))
+SKETCHES := guide skier $(notdir $(wildcard firmware/tests/t*))
 
 .PHONY: compile upload monitor flash all ports clean
 
@@ -44,7 +46,7 @@ monitor:
 flash: upload monitor
 
 all:
-	@for t in $(TESTS); do echo "== $$t"; $(MAKE) --no-print-directory compile T=$$t || exit 1; done
+	@for t in $(SKETCHES); do echo "== $$t"; $(MAKE) --no-print-directory compile T=$$t || exit 1; done
 
 ports:
 	$(CLI) board list

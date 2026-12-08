@@ -12,6 +12,7 @@ firmware (stick range, poll times, link figures).
 | t04_espnow_guide + t04_espnow_skier_stub | StickS3 + QT Py ESP32-S3 | none | link, ACK rate, delivery, RTT, watchdogs both ways, pairing |
 | t05_inputs_combined | StickS3 | JoyStick Hat → Hat2-Bus, Dual Button → Grove | both inputs together, StateFrame contents, tap latching, fault flags, cycle time |
 | t06_poc_guide + t06_poc_skier | StickS3 + VibraForge control unit (XIAO ESP32S3) | as t05; three vibration units on sub-chain D0 | proof-of-concept demo: stick and stop button → ESP-NOW → vibration |
+| guide + skier (field firmware) | StickS3 + VibraForge control unit (XIAO ESP32S3) | as t05; one vibration unit on each of D0–D3 | Plan 1 end to end: every cue, emergency latch and reset, link loss, faults, loop time |
 
 ## Hardware note: guide inputs (HW-1, HW-2)
 
@@ -253,6 +254,61 @@ make flash T=t06_poc_guide
   gives a low beep and STOP stays.
 - Switch the guide off: all units stop within 0.5 s and the XIAO LED blinks. Switch it on: `LINK UP`
   again with no re-pairing.
+
+## Field firmware: Plan 1 bench check
+
+The field firmware, `firmware/guide` and `firmware/skier`, on the bench. The mapping, the stick
+zones and every rule checked below are in [00-requirements.md](00-requirements.md#plan-1-input-to-vibration-mapping-decided-2026-12-08).
+
+**Skier side:** the VibraForge control unit with the XIAO ESP32S3 and its U.FL antenna attached. One
+vibration unit as the first on each sub-chain: **D0 left arm, D1 left chest, D2 right arm, D3 right
+chest**. Flashing replaces the stock BLE firmware until you flash that back. **Guide side:** wired as
+in t05.
+
+1. Flash the skier and watch its boot: the four units pulse once each, in the order above (wiring
+   check).
+
+```bash
+make upload T=skier PORT=/dev/ttyACM1
+```
+
+```bash
+make monitor PORT=/dev/ttyACM1
+```
+
+2. Flash the guide:
+
+```bash
+make flash T=guide
+```
+
+**Pass:**
+
+- **a. Link:** the guide's top bar turns green with `LINK OK` and chirps; the XIAO LED goes steady.
+- **b. Direction:** stick left and right each run their own chest unit while held, and stop at
+  centre. A diagonal follows its stronger direction.
+- **c. Speed:** blue runs the left arm weakly, red strongly; with both held, red wins.
+- **d. Slow stop:** a tilt down pulses the right arm at 4 Hz for 5 s. Holding the stick down does not
+  extend it, and a second tilt restarts it. Direction and speed still work meanwhile.
+- **e. Emergency:** a hard push up runs all four units at full strength for 5 s, then they stop.
+  The guide blips (2 kHz) and its screen turns red with `STOP`. Stick and buttons now do nothing. A
+  second push up gives another 5 s.
+- **f. Reset:** holding the stick press for 1 s blips (1.2 kHz), both chest units tap twice, and the
+  cues work again. A reset during the alarm ends it at once.
+- **g. Backup stop:** button **A** gives the same alarm. Holding A while holding the stick press
+  gives a low buzz, and STOP stays.
+- **h. Link loss:** switch the guide off. Within 0.5 s the skier alarms for 5 s and its LED blinks.
+  Switch the guide on: once linked, it shows `STOP` (`skier latched`) and blips; reset as in f.
+  Then unplug the skier's power: the guide beeps (880 Hz) every 0.5 s and shows `STOP`, and a reset
+  attempt buzzes low. Plug it back in: after its self-test the skier alarms for 5 s; reset.
+- **i. Faults:** unplug the Dual Button. Serial says `UNPLUGGED`, no speed cue runs, and the guide
+  beeps (440 Hz) every 2 s; plug it back and speed works again. Pull the JoyStick Hat off (refit
+  only with the StickS3 off): `Stick FAULT` and the same beep, and button A still stops.
+- **j. Loop time:** the serial `STATS loop max` line stays under about 10 ms, so a stick or A input
+  is on air within 15 ms (STOP-4).
+
+**Record:** `STATS loop max`; whether 80 % up is easy to reach on purpose and never reached while
+steering; whether intensity 3 (speed up) can be felt through a sleeve.
 
 ---
 

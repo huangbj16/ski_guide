@@ -68,7 +68,7 @@ Bingjian:
 - [ ] Find a JST cable kit in assorted lengths; send Jen links with connector type and polarity
 - [ ] Ask the friend how many stronger motors they have; ship some straight to Jen
 - [ ] Email Rahil, meet, and hand off the protocol and the latched-STOP behaviour
-- [ ] Implement Plan 1 in firmware
+- [x] Implement Plan 1 in firmware (2026-12-08; bench check pending)
 - [ ] Confirm which repository "the ski repository" is
 - [ ] Ask Jen for her student's Gemini/MCP instructions
 
@@ -83,7 +83,9 @@ Next 1:1: Tuesdays 7:30-8:00 (Seattle), before the group meeting, on the group Z
 
 ## Plan 1 firmware spec (Bingjian, 2026-12-08)
 
-Status: proposed; open questions are being settled before implementation.
+Status: approved on 2026-12-08, with an all-clear double tap added. The complete spec, with every
+decision made since, is in [00-requirements.md](00-requirements.md#plan-1-input-to-vibration-mapping-decided-2026-12-08);
+the firmware is in `firmware/guide` and `firmware/skier`.
 
 **Skier:** four motors, the first vibration unit on each of the four sub-chains (D0-D3), at
 VibraForge addresses (chain × 16 + position) 0, 16, 32 and 48: left arm, left chest, right arm,

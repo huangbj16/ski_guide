@@ -7,7 +7,7 @@ units. Design: [Ski_Guidance_Design_Brief.pdf](Ski_Guidance_Design_Brief.pdf).
 This repo starts with the **Guide Unit**: environment setup plus bench tests for every function
 it needs.
 
-- [docs/00-requirements.md](docs/00-requirements.md): requirements decided after the brief (they take precedence)
+- [docs/00-requirements.md](docs/00-requirements.md): requirements decided after the brief (they take precedence), including the Plan 1 mapping
 - [docs/01-setup.md](docs/01-setup.md): step-by-step toolchain setup, official docs to read, M5 gotchas
 - [docs/02-tests.md](docs/02-tests.md): test procedures, pass criteria, results log
 - [docs/03-meeting-notes.md](docs/03-meeting-notes.md): meeting notes, action items, the Plan 1 spec
@@ -18,7 +18,8 @@ it needs.
 ```
 libraries/
   SkiLink/          shared by guide and skier: frame format, ESP-NOW wrapper, pairing MACs
-    src/ski_protocol.h   StateFrame (12 B, 50 Hz) and StatusFrame (16 B, 5 Hz)
+    src/ski_protocol.h   CommandFrame (16 B, 50 Hz, field firmware), StateFrame (12 B, 50 Hz, tests)
+                         and StatusFrame (16 B, 5 Hz)
     src/ski_link.*       one fixed peer, fixed channel, MAC-ACK counters, RX queue
     src/ski_pairing.h    the two MAC addresses (local, git-ignored; template: ski_pairing.example.h)
   GuideInputs/      guide only
@@ -26,11 +27,14 @@ libraries/
     src/joystick_hat.*   JoyStick Hat I2C driver that reports bus errors
     src/stick_shaper.h   centring, dead zone, direction/level with hysteresis
     src/dual_button.*    Dual Button inputs: fail-safe pulls, tap latching, wiring check
-firmware/tests/
-  t01_board_check        t02_joystick_hat     t03_dual_button
-  t04_espnow_guide       t04_espnow_skier_stub (QT Py or XIAO ESP32S3)   t05_inputs_combined
-  t06_poc_guide          t06_poc_skier (demo: stick + stop → ESP-NOW → VibraForge units)
-Makefile                 arduino-cli wrapper: make compile|upload|monitor|flash|all T=<test>
+firmware/
+  guide/                 field firmware, M5StickS3: Plan 1 inputs → CommandFrame
+  skier/                 field firmware, VibraForge control unit (XIAO ESP32S3): Plan 1 vibration patterns
+  tests/                 bench tests, one function each:
+    t01_board_check      t02_joystick_hat     t03_dual_button
+    t04_espnow_guide     t04_espnow_skier_stub (QT Py or XIAO ESP32S3)   t05_inputs_combined
+    t06_poc_guide        t06_poc_skier (demo: stick + stop → ESP-NOW → VibraForge units)
+Makefile                 arduino-cli wrapper: make compile|upload|monitor|flash|all T=<sketch>
 ```
 
 ## Local-only files
