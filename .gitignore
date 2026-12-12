@@ -4,3 +4,6 @@ build/
 # Local only: device addresses and anything secret (later e.g. ESP-NOW encryption keys).
 # Each has a committed *.example.h template next to it.
 libraries/SkiLink/src/ski_pairing.h
+
+# Personal work-hours log.
+work_hours.txt
