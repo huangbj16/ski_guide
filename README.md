@@ -4,9 +4,9 @@ A guide steers a deaf-blind skier with a joystick and two buttons. The guide's M
 command over ESP-NOW to the skier's VibraForge control unit, which drives four vibration units on
 the skier's arms and chest.
 
-![Plan 1 prototype: the skier unit with its four vibration units (top) and the guide unit (bottom)](media/20261208_plan%231_prototype.jpg)
+![Plan 1 prototype: the skier unit with its four vibration units (top) and the guide unit (bottom)](media/20261208_plan1_prototype.jpg)
 
-[Walkthrough video](media/20261208_plan%231_walkthrough.mp4)
+[Walkthrough video](media/20261208_plan1_walkthrough.mp4)
 
 ## What you need
 
