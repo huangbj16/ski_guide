@@ -53,6 +53,7 @@ constexpr uint32_t kSlowStopMs = 5000;
 constexpr uint32_t kSlowStopPeriodMs = 250;  // 4 Hz square wave: 125 ms on, 125 ms off
 constexpr uint32_t kTapMs = 150;             // all clear: on, off, on, 150 ms each
 constexpr uint32_t kRefreshMs = 250;         // re-send every unit's state
+constexpr uint32_t kPairingHintMs = 5000;    // PAIRING line repeat while ski_pairing.h lacks the guide
 
 EspSoftwareSerial::UART chains[4];
 ski::Link radio;  // not "link": that name is taken by POSIX link()
@@ -226,6 +227,16 @@ void handleFrame(const ski::RxPacket& p) {
   }
 }
 
+// This unit's line for ski_pairing.h. Until that file holds the guide's address, the loop repeats
+// it every 5 s, so it can be copied from a monitor opened at any time.
+void printPairingLine() {
+  uint8_t mac[6];
+  ski::Link::ownMac(mac);
+  Serial.printf("PAIRING: copy into libraries/SkiLink/src/ski_pairing.h:\n"
+                "  constexpr uint8_t kSkierMac[6] = %s;\n",
+                ski::Link::macToInitializer(mac).c_str());
+}
+
 void setup() {
   pinMode(LED_BUILTIN, OUTPUT);
   digitalWrite(LED_BUILTIN, HIGH);
@@ -245,17 +256,22 @@ void setup() {
   ski::Link::ownMac(mac);
   Serial.printf("Skier unit, Plan 1. Skier MAC %s. The U.FL antenna must be attached.\n",
                 ski::Link::macToString(mac).c_str());
+  printPairingLine();
   if (!radio.begin(ski::kChannel, ski::kGuideMac)) Serial.println("ESP-NOW init failed");
   Serial.printf("Peer: %s\n", radio.hasPeer() ? ski::Link::macToString(radio.peer()).c_str()
                                              : "not set, accepting the first guide that talks");
 }
 
 void loop() {
-  static uint32_t lastRefresh = 0;
+  static uint32_t lastRefresh = 0, lastPairingHint = 0;
   ski::RxPacket p;
   while (radio.receive(p)) handleFrame(p);
 
   const uint32_t now = millis();
+  if (ski::Link::isZeroMac(ski::kGuideMac) && now - lastPairingHint >= kPairingHintMs) {
+    lastPairingHint = now;
+    printPairingLine();
+  }
   if (linkUp && now - lastValidMs > ski::kLinkTimeoutMs) {
     linkUp = false;
     lostSinceStatus = true;

@@ -42,6 +42,7 @@ constexpr uint32_t kSlowStopMs = 5000;    // display only; the skier times the p
 constexpr uint32_t kWiringCheckMs = 500;
 constexpr uint32_t kDrawMs = 100;
 constexpr uint32_t kStatsMs = 10000;  // serial STATS line: slowest loop pass, for STOP-4
+constexpr uint32_t kPairingHintMs = 5000;  // PAIRING line repeat while ski_pairing.h lacks the skier
 constexpr int kDrawStrips = 4;  // a full-screen push blocks for several ms; push a strip per pass
 
 enum class Zone : uint8_t { kCenter, kLeft, kRight, kUp, kDown };
@@ -389,6 +390,16 @@ void render() {
   if (latched) canvas.print("hold stick press 1 s to reset");
 }
 
+// This unit's line for ski_pairing.h. Until that file holds the skier's address, the loop repeats
+// it every 5 s, so it can be copied from a monitor opened at any time.
+void printPairingLine() {
+  uint8_t mac[6];
+  ski::Link::ownMac(mac);
+  Serial.printf("PAIRING: copy into libraries/SkiLink/src/ski_pairing.h:\n"
+                "  constexpr uint8_t kGuideMac[6] = %s;\n",
+                ski::Link::macToInitializer(mac).c_str());
+}
+
 void setup() {
   auto cfg = M5.config();
   cfg.serial_baudrate = 115200;
@@ -427,6 +438,7 @@ void setup() {
   uint8_t mac[6];
   ski::Link::ownMac(mac);
   Serial.printf("Guide unit, Plan 1. Guide MAC %s\n", ski::Link::macToString(mac).c_str());
+  printPairingLine();
   if (!radio.begin(ski::kChannel, ski::kSkierMac)) Serial.println("ESP-NOW init failed");
   Serial.printf("Peer: %s\n", radio.hasPeer() ? ski::Link::macToString(radio.peer()).c_str()
                                              : "not set, broadcasting until the skier answers");
@@ -434,6 +446,7 @@ void setup() {
 
 void loop() {
   static uint32_t nextFrame = 0, nextStick = 0, lastRender = 0, lastBeep = 0, lastStats = 0;
+  static uint32_t lastPairingHint = 0;
   static uint32_t passStartUs = 0, maxPassUs = 0;
   static int strip = -1;  // next display strip to push; -1 = none pending
   static bool wasUp = false;
@@ -449,6 +462,10 @@ void loop() {
                   (unsigned long)maxPassUs, (unsigned long)joy.errorCount(),
                   (unsigned long)joy.wrapCount());
     maxPassUs = 0;
+  }
+  if (ski::Link::isZeroMac(ski::kSkierMac) && now - lastPairingHint >= kPairingHintMs) {
+    lastPairingHint = now;
+    printPairingLine();
   }
 
   if (M5.BtnA.wasPressed()) latch(Cause::kButtonA);  // STOP-6
